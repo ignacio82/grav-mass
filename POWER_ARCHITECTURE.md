@@ -382,6 +382,7 @@ Using copper resistivity $\rho = 0.0172\ \Omega\cdot\text{mm}^2/\text{m}$ (round
    - Join **`A096 Yellow (GPIO26)`** to the Track Wire extension's **middle `Data` (`Green`)** wire in a **2-port WAGO (`221-412`)**.
    - Join **`A096 White (GPIO32)`** to the Topper Ring extension's **middle `Data` (`Green`)** wire in a **2-port WAGO (`221-412`)**.
 5. Seat and fasten **`Bottom_Electronics_Lid`** (with its molded cradles, 4 diagonal rabbet tabs, and `14×14 mm` button/LED port over `C008`) onto the underside of `trunk_base` using `4× M2.5 × 6 mm` BHCS screws (`B0BYF4X65F`).
+   - **High-Capacity Vault Option (`Base_Electronics_Riser`):** If using cylindrical inline glass fuse holders and `4×` 5-port WAGOs (`221-415`) plus `2-port` data WAGOs, print [`output/3mf/Plate_Base_Electronics_Riser.3mf`](output/3mf/Plate_Base_Electronics_Riser.3mf) (`cad/base_riser.py`, `36 mm` tall, `+515 cm³` straight-walled `Ø 135 mm` space, support-free). Fasten `Bottom_Electronics_Lid` to the bottom of the riser (`4× M2.5 × 6 mm`), drop the `12V` DC barrel pigtail into the rear `-X` top U-slot (built-in strain relief with zero unclamping), and seat `trunk_base` directly onto the riser's chamfered centering lip + 4 diagonal key tabs.
 
 ---
 
