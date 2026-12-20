@@ -114,8 +114,8 @@ electronics:
     vendor: M5Stack Store
     url: https://shop.m5stack.com/products/grove2dupont-conversion-cable-20cm-5pairs
     alt_skus: []
-    spec: "Male `HY2.0-4P` Grove plug to 4× 2.54 mm DuPont pins (`Black=GND`, `White=G26`, `Yellow=G32`, `Red=+5V` capped/isolated)"
-    where_used: "Plugs into `C008` Grove port to carry **`White = GPIO26` Track Data**, **`Yellow = GPIO32` Topper Data**, and **`Black = Signal GND`** (`Red +5V` is capped to prevent backfeeding!)"
+    spec: "Male `HY2.0-4P` Grove plug to 4× 2.54 mm DuPont pins (`Black=GND`, `Yellow=G26`, `White=G32`, `Red=+5V` capped/isolated)"
+    where_used: "Plugs into `C008` Grove port to carry **`Yellow = GPIO26` Track Data**, **`White = GPIO32` Topper Data**, and **`Black = Signal GND`** (`Red +5V` is capped to prevent backfeeding!)"
     category: wiring
     optional: false
     notes: "status: **Existing *(Retained)*** | link_text: M5Stack Store — Grove2Dupont Conversion Cable (`A096`)"
@@ -129,7 +129,7 @@ electronics:
     alt_skus:
       - LA002
     spec: "`10 × 12 × 25 mm` metal gearbox (100% identical size to `LA002`), **`12.0V DC` rated**, `150 RPM`, `0.90 kg·cm` torque, `Ø 3.0 mm` D-shaft"
-    where_used: "Presses directly into [`trunk_base`](../cad/trunk.py) central `12.6 × 10.6 × 26.2 mm` motor pocket and clamps straight into `A092` **`M1` & `M2`** (`12V` native PWM)!"
+    where_used: "Presses directly into [`trunk_base`](../cad/trunk.py) central `12.6 × 10.6 × 26.2 mm` motor pocket and clamps straight into `A092` **`OUT1` & `OUT2` (`M1` & `M2`)** (`12V` native PWM)!"
     category: motor
     optional: false
     notes: "status: **Required *(New — 12V Auger Motor)*** | link_text: Amazon — `12V DC 150 RPM N20` Micro Metal Gear Motor, `Ø 3mm` D-Shaft (`B0BFRPMSW6`)"
@@ -141,8 +141,8 @@ electronics:
     vendor: Amazon
     url: https://www.amazon.com/dp/B0CCS11V7H
     alt_skus: []
-    spec: "`360°`-flexible 3-wire cord with `50×` `6.2 × 3.2 mm` oval epoxy RGB LED drops (`5V`, `5W` nominal / `9W` max white), 3-pin `JST-SM` + start/end power-injection leads"
-    where_used: "Snaps into the **`8.4 × 6.2 mm` dovetail channel (`4.6 mm` throat)** under [`track_seg_01`](../cad/track.py)..[`14`](../cad/track.py); powered from `5V` Buck (`WAGO-3/4`), Data from **`GPIO26` (White)**"
+    spec: "`360°`-flexible 3-wire cord with `50×` `6.2 × 3.2 mm` oval epoxy RGB LED drops (`5V`, `5W` nominal / `9W` max white), 3-pin `JST-SM` connectors (hooded 3-pin receptacle = Data Input)"
+    where_used: "Snaps into the **`8.4 × 6.2 mm` dovetail channel (`4.6 mm` throat)** under [`track_seg_01`](../cad/track.py)..[`14`](../cad/track.py); powered from `5V` Buck (`WAGO-3/4`), Data from **`GPIO26` (Yellow)**"
     category: lighting-wired
     optional: false
     notes: "status: **Existing *(Retained)*** | link_text: Amazon — BTF-LIGHTING `DC5V` `WS2812B` Pebble/Seed Pixel Flexible Wire (`B0CCS11V7H`)"
@@ -155,7 +155,7 @@ electronics:
     url: https://www.amazon.com/dp/B09YTMNGTD
     alt_skus: []
     spec: "`Ø 45.0 mm` OD × `Ø 32.0 mm` ID addressable 16-LED 5V RGB ring (`4.8W` max white) with pre-wired 3-pin `JST-SM` (`SM2.54-3P`) plug"
-    where_used: "Seats flat in the **`Ø 46.2 × 2.5 mm` top rim recess** of [`trunk_top`](../cad/trunk.py) (`Z = 447.5 mm`) inside [`golden_apple_topper`](../cad/topper_planets.py); powered from `5V` Buck, Data from **`GPIO32` (Yellow)**"
+    where_used: "Seats flat in the **`Ø 46.2 × 2.5 mm` top rim recess** of [`trunk_top`](../cad/trunk.py) (`Z = 447.5 mm`) inside [`golden_apple_topper`](../cad/topper_planets.py); powered from `5V` Buck, Data from **`GPIO32` (White)**"
     category: lighting-wired
     optional: false
     notes: "status: **Existing *(Retained)*** | link_text: Amazon — Sparkleiot 16-Bit WS2812 RGB LED Ring (`B09YTMNGTD`)"
@@ -168,7 +168,7 @@ electronics:
     url: https://www.amazon.com/dp/B0CT827QQC
     alt_skus: []
     spec: "3-pin `JST-SM` plug-and-play extension wire (`5V`, `GND`, `DATA`)"
-    where_used: "Plugs into the Sparkleiot Topper Ring (`zero soldering`), threads down the **`10 × 8 mm` `150°` rear-left trunk conduit**, and connects to `WAGO-3/4` (`5V`/`GND`) + **`GPIO32` (Yellow)**"
+    where_used: "Plugs into the Topper Ring (`zero soldering`), threads down the **`10 × 8 mm` `150°` rear-left trunk conduit**, and connects to `WAGO-3/4` (`5V`/`GND`) + **`GPIO32` (White)**"
     category: wiring
     optional: false
     notes: "status: **Existing *(Retained)*** | link_text: Amazon — BTF-LIGHTING 3-Pin JST-SM Extension Cable (`B0CT827QQC`)"

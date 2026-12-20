@@ -47,9 +47,9 @@ flowchart LR
     end
 
     subgraph TREE["🍎🌲 Tree Hardware (Zero Soldering)"]
-        DRV -->|"Screw Terminals M1 & M2"| MOTOR["12V 150 RPM N20 Motor (B0BFRPMSW6)"]
-        GROVE -->|"A096 White (GPIO26)"| STRIP["B0CCS11V7H WS2812B Track Wire (50 LEDs)"]
-        GROVE -->|"A096 Yellow (GPIO32) + B0CT827QQC"| TRING["B09YTMNGTD 16-Bit WS2812 Topper Ring (16 LEDs)"]
+        DRV -->|"Screw Terminals OUT1 & OUT2 (M1 & M2)"| MOTOR["12V 150 RPM N20 Motor (B0BFRPMSW6)"]
+        GROVE -->|"A096 Yellow (GPIO26)"| STRIP["B0CCS11V7H WS2812B Track Wire (50 LEDs)"]
+        GROVE -->|"A096 White (GPIO32) + B0CT827QQC"| TRING["B09YTMNGTD 16-Bit WS2812 Topper Ring (16 LEDs)"]
         W3 -->|"+5V Power (Both Ends on Track)"| STRIP
         W3 -->|"+5V Power"| TRING
         W4 -->|"GND Return"| STRIP
@@ -60,9 +60,9 @@ flowchart LR
 | Tree Component | Connection Inside `trunk_base` (`A092` + `C008` + WAGO `221`) | ESP32 Pin | Home Assistant Entity |
 | :--- | :--- | :---: | :--- |
 | **`12V` Main Power Input (`J1` → `A092`)** | Rear `-X` DC Barrel Jack (`J1`, `B07C7VSRBG`) → `F0 (5A)` → `WAGO-1 (+12V_BUS)` → `F1 (2A)` → `A092` **`VIN`** & **`GND`** screw terminals *(powers both `A092` and `C008` internally)* | `VIN ADC = GPIO33`<br>`nFAULT = GPIO22` | `sensor.motor_bus_voltage_12v_vin` (`vin_12v_bus_voltage`), `binary_sensor.12v_supply_voltage_out_of_range_alert` (`supply_12v_rail_fault`) & `binary_sensor.auger_motor_fault_stall_alert` (`motor_driver_fault`) |
-| **N20 Auger Lift Motor (`12V 150 RPM`, `B0BFRPMSW6`)** | Clamp `12V 150 RPM N20` motor leads directly into `A092` **`M1`** & **`M2`** screw terminals | `IN1 = GPIO19`<br>`IN2 = GPIO23` | `fan.auger_lift_motor` *(0–100% PWM speed + Forward/Reverse)* |
-| **BTF-LIGHTING `B0CCS11V7H` `WS2812B` Pebble Wire (Track)** | **Data:** `A096` Grove **`White = GPIO26`** → center `DIN` pin.<br>**Power:** `WAGO-3 (+5V_LED)` & `WAGO-4 (GND_LED)` from `B07XXWQ49N` `12V→5V 5A` buck → both start & end injection leads *(leave `A096` `Red +5V` capped!)* | `GPIO26` | `light.helical_track_rgbic_cob_strip` *(with 11 animations including `Gravity Accelerating Apple Comet`)* |
-| **Sparkleiot `B09YTMNGTD` 16-Bit WS2812 Ring (Apple Topper)** | **Data:** `A096` Grove **`Yellow = GPIO32`** → center `DIN` pin of `B0CT827QQC` extension in rear `-X` conduit.<br>**Power:** `WAGO-3 (+5V_LED)` & `WAGO-4 (GND_LED)` from `B07XXWQ49N` `12V→5V 5A` buck | `GPIO32` | `light.golden_apple_topper_ring` *(16-LED RGB Halo with 6 animations)* |
+| **N20 Auger Lift Motor (`12V 150 RPM`, `B0BFRPMSW6`)** | Clamp `12V 150 RPM N20` motor leads directly into `A092` **`OUT1` (Blue)** & **`OUT2` (Yellow)** screw terminals *(labeled `M1`/`M2` on older revisions)* | `IN1 = GPIO19`<br>`IN2 = GPIO23` | `fan.auger_lift_motor` *(0–100% PWM speed + Forward/Reverse)* |
+| **BTF-LIGHTING `B0CCS11V7H` `WS2812B` Pebble Wire (Track)** | **Data:** `A096` Grove **`Yellow = GPIO26`** → center `DIN` wire of the **hooded 3-pin Data Input receptacle** (BTF calls this the "3-pin female connector").<br>**Power:** `WAGO-3 (+5V_LED)` & `WAGO-4 (GND_LED)` from `B07XXWQ49N` `12V→5V 5A` buck *(leave `A096` `Red +5V` capped/taped!)* | `GPIO26` | `light.helical_track_rgbic_cob_strip` *(with 11 animations including `Gravity Accelerating Apple Comet`)* |
+| **Sparkleiot / DIYmall 16-Bit WS2812 Ring (Apple Topper)** | **Data:** `A096` Grove **`White = GPIO32`** → center `DIN` wire of `B0CT827QQC` extension in rear `150°` conduit.<br>**Power:** `WAGO-3 (+5V_LED)` & `WAGO-4 (GND_LED)` from `B07XXWQ49N` `12V→5V 5A` buck | `GPIO32` | `light.golden_apple_topper_ring` *(16-LED RGB Halo with 6 animations)* |
 | **Built-In Base Button & RGB LED** | Accessible through the **`Ø 5.0 mm` center port** on [`Bottom_Electronics_Lid`](../output/Bottom_Electronics_Lid.stl) | `Btn = GPIO39`<br>`LED = GPIO27` | `binary_sensor.tree_base_button` & `light.base_status_led` |
 
 ## 3. Flashing the Included ESPHome Configuration ([`esphome/grav-mass-tree.yaml`](../esphome/grav-mass-tree.yaml))
