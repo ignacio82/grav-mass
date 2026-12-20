@@ -82,7 +82,7 @@ flowchart TB
         TM -->|"Keyed Tenon (#2 -> #3)"| TT["trunk_top (#3)"]
         TT -->|"Top Rim (#3 -> #4)"| TOP["golden_apple_topper (#4) + PETG Leaf"]
         BUCK5 -->|"+5.0V & GND via WAGO-3/4 + B0CT827QQC 150 deg Rear-Left Conduit"| RING["Sparkleiot 16-Bit WS2812 RGB Ring (B09YTMNGTD, Ø 45mm)"]
-        C008 -->|"A096 Grove Yellow (GPIO32 Data Only)"| RING
+        C008 -->|"A096 Grove White (GPIO32 Data Only)"| RING
         RING -.->|"Seated in Ø 46.2mm Rim Recess of trunk_top (Z = 447.5mm)"| TOP
     end
 
@@ -90,7 +90,7 @@ flowchart TB
         TB & TM & TT -->|"26x Helical Keyhole Slots (60 deg step)"| BRK["26x Cantilever Brackets (Tiers #4, #3, #2, #1)"]
         BRK -->|"Twin Ø 4.0mm Split-Tine Snap Pegs (u = ±10.6mm)"| SEG["14x Helical Track Segments (track_seg_01 #1 -> track_seg_14 #14)"]
         BUCK5 -->|"+5.0V & GND via WAGO-3/4 (Start + Top Dual-End Injection)"| COB["BTF-LIGHTING DC5V WS2812B Pebble/Seed Pixel Wire (B0CCS11V7H, 50 LEDs)"]
-        C008 -->|"A096 Grove White (GPIO26 Data Only)"| COB
+        C008 -->|"A096 Grove Yellow (GPIO26 Data Only)"| COB
         COB -.->|"8.4 x 6.2mm Snap-In Dovetail Channel (4.6mm Throat)"| SEG
     end
 

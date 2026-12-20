@@ -1128,7 +1128,7 @@ function buildHardwareOverlay() {
     [-12.0, -33.0, 5.2],
     {
       name: "hw_M5Stack_ATOM_Lite_C008",
-      label: "M5Stack ATOM Lite ESP32 (C008 — Powered internally from A092 12V→5V buck; Grove Port carries White GPIO26 & Yellow GPIO32 Data)",
+      label: "M5Stack ATOM Lite ESP32 (C008 — Powered internally from A092 12V→5V buck; Grove Port carries Yellow GPIO26 & White GPIO32 Data)",
       subsystem: "trunk_base",
       step: 2,
       sub_delay: 0.25,
@@ -1138,14 +1138,14 @@ function buildHardwareOverlay() {
     }
   );
 
-  // 2c. M5Stack A096 Grove2Dupont 4-Wire Breakout Plug (Black=GND, Red=5V CAPPED, White=GPIO26, Yellow=GPIO32)
+  // 2c. M5Stack A096 Grove2Dupont 4-Wire Breakout Plug (Black=GND, Red=5V CAPPED, Yellow=GPIO26, White=GPIO32)
   addElectronicActor(
     new THREE.BoxGeometry(10.5, 8.0, 5.5),
     { color: 0xfef08a, emissive: 0xeab308, emissiveIntensity: 0.45 },
     [6.5, -33.0, 5.2],
     {
       name: "hw_A096_Grove2Dupont_Hub",
-      label: "M5Stack A096 Grove2Dupont Cable (White=GPIO26 Track Data, Yellow=GPIO32 Topper Data, Black=GND; Red=+5V CAPPED for rail isolation)",
+      label: "M5Stack A096 Grove2Dupont Cable (Yellow=GPIO26 Track Data, White=GPIO32 Topper Data, Black=GND; Red=+5V CAPPED for rail isolation)",
       subsystem: "trunk_base",
       step: 2,
       sub_delay: 0.50,
@@ -3279,7 +3279,7 @@ const STEP_WIRING_GUIDE = {
       {
         pillClass: "wire-white",
         pillText: "🔗 A096 Grove",
-        html: "Plug 1× <strong>M5Stack A096 Grove2Dupont Cable</strong> into <code>C008</code>'s 4-pin Grove socket (<code>White = GPIO26</code> Track Data, <code>Yellow = GPIO32</code> Topper Data, <code>Black = GND</code> to <code>WAGO-2</code>). <strong>Leave <code>A096 Red (+5V)</code> CAPPED in an empty WAGO port</strong> so the external 5V buck never backfeeds <code>A092</code>!",
+        html: "Plug 1× <strong>M5Stack A096 Grove2Dupont Cable</strong> into <code>C008</code>'s 4-pin Grove socket (<code>Yellow = GPIO26</code> Track Data, <code>White = GPIO32</code> Topper Data, <code>Black = GND</code> to <code>WAGO-4</code>). <strong>Leave <code>A096 Red (+5V)</code> CAPPED / TAPED OFF</strong> so the external 5V buck never backfeeds <code>A092</code>!",
       },
     ],
   },
@@ -3358,19 +3358,19 @@ const STEP_WIRING_GUIDE = {
     badge: "GROVE GPIO26 + WAGO-3/4",
     rows: [
       {
-        pillClass: "wire-white",
-        pillText: "⚪ White → DATA",
-        html: "Push the <strong>White DuPont pin (<code>GPIO26</code>)</strong> from the <code>A096</code> Grove cable into the <strong>Center <code>DATA</code> pin</strong> of the BTF-LIGHTING Pebble Wire's 3-pin <code>JST-SM</code> input plug.",
+        pillClass: "wire-yellow",
+        pillText: "🟡 Yellow → DATA",
+        html: "Connect the <strong>Yellow wire (<code>GPIO26</code>)</strong> from the <code>A096</code> Grove cable to the <strong>Center <code>DATA</code> wire</strong> of the BTF-LIGHTING Pebble Wire's <strong>hooded 3-pin <code>JST-SM</code> Data Input receptacle</strong> (BTF calls this the '3-pin female connector').",
       },
       {
         pillClass: "wire-red",
         pillText: "🔴 WAGO-3 → +5V",
-        html: "Clamp the Track Wire's <strong>Red <code>+5V</code> power-injection leads</strong> (both bottom start and top return tail) into <strong><code>WAGO-3 (+5V_LED)</code></strong> fed by the dedicated <code>12V → 5.0V 5A</code> buck converter (never draw LED power through <code>C008</code>'s Grove port!).",
+        html: "Clamp the Track Wire's <strong>Red <code>+5V</code> power lead</strong> into <strong><code>WAGO-3 (+5V_LED)</code></strong> fed by the dedicated <code>12V → 5.0V 5A</code> buck converter (never draw LED power through <code>C008</code>'s Grove port!).",
       },
       {
         pillClass: "wire-black",
         pillText: "⚫ WAGO-4 → GND",
-        html: "Clamp the Track Wire's <strong>Black <code>GND</code> leads</strong> into <strong><code>WAGO-4 (GND_LED)</code></strong> (tied to <code>WAGO-2 Star GND</code>), and coil any extra cable slack inside the <code>150+ cm³</code> Hollow Root Vault.",
+        html: "Clamp the Track Wire's <strong>White/Black <code>GND</code> lead</strong> into <strong><code>WAGO-4 (GND_LED)</code></strong> (tied to <code>WAGO-2 Star GND</code>), and coil any extra cable slack inside the <code>150+ cm³</code> Hollow Root Vault.",
       },
     ],
   },
@@ -3379,9 +3379,9 @@ const STEP_WIRING_GUIDE = {
     badge: "GROVE GPIO32 + WAGO-3/4",
     rows: [
       {
-        pillClass: "wire-yellow",
-        pillText: "🟡 Yellow → DATA",
-        html: "Drop the <code>1 m</code> 3-pin <code>JST-SM</code> extension cable (<code>B0CT827QQC</code>) from the Topper Ring straight down the unobstructed <code>10.6×8.5 mm</code> <code>150°</code> trunk conduit into the base vault. Connect the <strong>Yellow DuPont pin (<code>GPIO32</code>)</strong> from the <code>A096</code> Grove cable to its <strong>Center <code>DATA</code> pin</strong>.",
+        pillClass: "wire-white",
+        pillText: "⚪ White → DATA",
+        html: "Drop the <code>1 m</code> 3-pin <code>JST-SM</code> extension cable (<code>B0CT827QQC</code>) from the Topper Ring straight down the unobstructed <code>10.6×8.5 mm</code> <code>150°</code> trunk conduit into the base vault. Connect the <strong>White wire (<code>GPIO32</code>)</strong> from the <code>A096</code> Grove cable to its <strong>Center <code>DATA</code> wire</strong>.",
       },
       {
         pillClass: "wire-red",

@@ -7,8 +7,8 @@
 #   - Branch 2     : 12V -> Fuse F2 (3A) -> Dedicated UCTRONICS 12V->5.0V 5A (25W) Screw-Terminal Buck Converter (B07XXWQ49N)
 #                    -> Powers BOTH Zone 1 Topper Ring & Zone 2 Track Pebble Wire (Isolated from C008 5V rail!)
 #   - Branch 3     : 12V 150 RPM N20 Gear Motor (B0BFRPMSW6) on A092 M1/M2 (TI DRV8876: IN1=GPIO19, IN2=GPIO23, nFAULT=GPIO22)
-#   - Track LEDs   : BTF-LIGHTING DC5V WS2812B Pebble/Seed Pixel Flexible Wire (B0CCS11V7H, 50 LEDs) on Grove GPIO26 (White)
-#   - Topper LED   : Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm, 16 LEDs) on Grove GPIO32 (Yellow)
+#   - Track LEDs   : BTF-LIGHTING DC5V WS2812B Pebble/Seed Pixel Flexible Wire (B0CCS11V7H, 50 LEDs) on Grove GPIO26 (Yellow)
+#   - Topper LED   : Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm, 16 LEDs) on Grove GPIO32 (White)
 #   - Physical Btn : Built-in Atom Button (GPIO39) accessible through Battery_Cover / Base_Bottom_Cover Ø5mm port
 #   - Status LED   : Built-in Atom SK6812 RGB LED (GPIO27) visible through center port
 #   - Optional I2C : M5Stack Unit INA226-10A (SKU: U190, I2C 0x41 on Header GPIO21=SDA / GPIO25=SCL) for hardware current telemetry
@@ -124,7 +124,7 @@ fan:
 # ------------------------------------------------------------------------------
 light:
   # ============================================================================
-  # ZONE 2: Helical Spiral Track (50× WS2812B Pebble LEDs on Grove GPIO26 White)
+  # ZONE 2: Helical Spiral Track (50× WS2812B Pebble LEDs on Grove GPIO26 Yellow)
   # ============================================================================
   - platform: esp32_rmt_led_strip
     id: track_cob_strip
@@ -326,7 +326,7 @@ light:
           fade_out_rate: 120
 
   # ============================================================================
-  # ZONE 1: Golden Apple Topper Ring (16× WS2812B LEDs on Grove GPIO32 Yellow)
+  # ZONE 1: Golden Apple Topper Ring (16× WS2812B LEDs on Grove GPIO32 White)
   # ============================================================================
   - platform: esp32_rmt_led_strip
     id: apple_topper_ring

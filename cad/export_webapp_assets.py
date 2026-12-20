@@ -704,7 +704,7 @@ def export_webapp_bundle() -> None:
             "hardware": [
                 "8a. Seat the starter end of the BTF-LIGHTING DC5V WS2812B Pebble/Seed Pixel Flexible Wire (B0CCS11V7H) into the 10.0×16.0 mm starter pocket underneath track_seg_01 (theta = -70°)",
                 "8b. Press the 360°-flexible 3-wire cord and 6.2×3.2 mm oval Pebble LEDs edge-on through the 4.6 mm snap-in throat into the deep 8.4×6.2 mm (3.6 mm flat bay) internal dovetail chamber up to Segment 14 — completely flush above bracket saddles!",
-                "8c. Route the pre-terminated 3-pin JST-SM input plug through Trunk_Base's cob_wire_conduit into the Hollow Root Vault: White Data to Grove GPIO26 and Red (+5V) / Black (GND) into WAGO-3 (+5V_LED) & WAGO-4 (GND_LED)",
+                "8c. Route the 3-pin JST-SM hooded Data Input plug through Trunk_Base's cob_wire_conduit into the Hollow Root Vault: Yellow Data (GPIO26) to center DIN and Red (+5V) / White or Black (GND) into WAGO-3 (+5V_LED) & WAGO-4 (GND_LED)",
             ],
             "clearance_note": "The deepened 8.4×6.2 mm dovetail channel (3.6 mm full-width bay above the 4.6 mm throat) recesses all 6.2×3.2 mm LED pills cleanly above bracket saddles.",
         },
