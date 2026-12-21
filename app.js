@@ -90,12 +90,12 @@ const LED_MODE_NAMES = ["OFF", "STEADY GLOW", "BREATHE PULSE", "STROBE FLASH"];
 
 // Galileo-Newton Gravity Chronometer Timing Gates (G0..G5) & Lab State
 const TIMING_GATES = [
-  { id: 0, code: "G0", name: "G0 (Top Start)", deg: 1605.0, z: 414.71, sFromG0: 0.0, dhFromG0: 0.0 },
-  { id: 1, code: "G1", name: "G1 (Turn 1 Front)", deg: 1350.0, z: 358.75, sFromG0: 305.79, dhFromG0: 55.96 },
-  { id: 2, code: "G2", name: "G2 (Turn 2 Front)", deg: 990.0, z: 279.75, sFromG0: 837.40, dhFromG0: 134.96 },
-  { id: 3, code: "G3", name: "G3 (Turn 3 Front)", deg: 630.0, z: 200.75, sFromG0: 1486.55, dhFromG0: 213.96 },
-  { id: 4, code: "G4", name: "G4 (Turn 4 Front)", deg: 270.0, z: 121.75, sFromG0: 2253.58, dhFromG0: 292.96 },
-  { id: 5, code: "G5", name: "G5 (Bottom Finish)", deg: 15.0, z: 65.79, sFromG0: 2868.34, dhFromG0: 348.92 },
+  { id: 0, code: "G0", name: "G0 (Top Start)", deg: 1605.0, z: 450.71, sFromG0: 0.0, dhFromG0: 0.0 },
+  { id: 1, code: "G1", name: "G1 (Turn 1 Front)", deg: 1350.0, z: 394.75, sFromG0: 305.79, dhFromG0: 55.96 },
+  { id: 2, code: "G2", name: "G2 (Turn 2 Front)", deg: 990.0, z: 315.75, sFromG0: 837.40, dhFromG0: 134.96 },
+  { id: 3, code: "G3", name: "G3 (Turn 3 Front)", deg: 630.0, z: 236.75, sFromG0: 1486.55, dhFromG0: 213.96 },
+  { id: 4, code: "G4", name: "G4 (Turn 4 Front)", deg: 270.0, z: 157.75, sFromG0: 2253.58, dhFromG0: 292.96 },
+  { id: 5, code: "G5", name: "G5 (Bottom Finish)", deg: 15.0, z: 101.79, sFromG0: 2868.34, dhFromG0: 348.92 },
 ];
 const timingGateActors = [];
 const gravLab = {
@@ -167,30 +167,66 @@ function buildBufferGeometry(buffer, vOffset, vCount, tOffset, tCount) {
   return geom;
 }
 
+const BASE_VAULT_RISER_Z = 36.0;
+const RETURN_CHUTE_END_DEG = -50.0;
+const RETURN_CHUTE_PHI_RAD = (20.0 * Math.PI) / 180.0;
+const RETURN_CHUTE_STRAIGHT_JOIN_S = 39.82;
+const RETURN_CHUTE_TRUNK_MOUTH_S = 23.82;
+const RETURN_CHUTE_FLUTE_BALL_Z = 54.5 + BASE_VAULT_RISER_Z; // 90.50 mm
+const RETURN_CHUTE_FLUTE_TRACK_Z = RETURN_CHUTE_FLUTE_BALL_Z - 5.8274; // 84.6726 mm
+const RETURN_CHUTE_TAN_SLOPE = Math.tan((6.5 * Math.PI) / 180.0);
+
 function helixPoint(thetaDeg) {
   const u = thetaDeg / 1620.0;
   const r = 145.0 + (60.0 - 145.0) * u;
   const rad = (thetaDeg * Math.PI) / 180.0;
-  const z = 62.5 + 79.0 * (thetaDeg / 360.0);
+  const z = 62.5 + BASE_VAULT_RISER_Z + 79.0 * (thetaDeg / 360.0);
   return new THREE.Vector3(r * Math.cos(rad), r * Math.sin(rad), z);
 }
 
 function closedLoopTrackPoint(thetaDeg) {
   const tBotStart = 14.0;
   if (thetaDeg < tBotStart) {
-    const w = Math.min(1.0, Math.max(0.0, (tBotStart - thetaDeg) / (tBotStart + 90.0)));
-    const w2 = w * w;
-    const w3 = w2 * w;
-    const s = (4.0 * w2 + 18.0 * w3) / (1.0 + 4.0 * w2 + 17.0 * w3);
-    const rHelix = 145.0 + (60.0 - 145.0) * (thetaDeg / 1620.0);
-    const r = rHelix * (1.0 - s) + 42.0 * s;
-    const zStart = 62.5 + 79.0 * (tBotStart / 360.0);
-    const zEnd = 48.5;
-    const omw = 1.0 - w;
-    const wZ = 1.62 * w - 0.62 * w2 + 0.72 * w2 * omw * omw;
-    const z = zStart - (zStart - zEnd) * wZ;
-    const rad = (thetaDeg * Math.PI) / 180.0;
-    return new THREE.Vector3(r * Math.cos(rad), r * Math.sin(rad), z);
+    const tJoinDeg = -40.0;
+    const cPhi = Math.cos(RETURN_CHUTE_PHI_RAD);
+    const sPhi = Math.sin(RETURN_CHUTE_PHI_RAD);
+    const sJoin = RETURN_CHUTE_STRAIGHT_JOIN_S;
+    const sMouth = RETURN_CHUTE_TRUNK_MOUTH_S;
+    const p1x = sJoin * cPhi;
+    const p1y = -17.5 - sJoin * sPhi;
+    const zFlute = RETURN_CHUTE_FLUTE_TRACK_Z;
+    const zP1 = zFlute + sJoin * RETURN_CHUTE_TAN_SLOPE;
+
+    if (thetaDeg <= tJoinDeg) {
+      const s = sJoin - (tJoinDeg - thetaDeg) * ((sJoin - sMouth) / (tJoinDeg - RETURN_CHUTE_END_DEG));
+      return new THREE.Vector3(s * cPhi, -17.5 - s * sPhi, zFlute + s * RETURN_CHUTE_TAN_SLOPE);
+    }
+
+    const u = Math.max(0.0, Math.min(1.0, (tBotStart - thetaDeg) / (tBotStart - tJoinDeg)));
+    const p0 = helixPoint(tBotStart);
+    const rad0 = (tBotStart * Math.PI) / 180.0;
+    const r0 = 145.0 + (60.0 - 145.0) * (tBotStart / 1620.0);
+    const drDth = (60.0 - 145.0) / ((1620.0 * Math.PI) / 180.0);
+    const dx0 = drDth * Math.cos(rad0) - r0 * Math.sin(rad0);
+    const dy0 = drDth * Math.sin(rad0) + r0 * Math.cos(rad0);
+    const l0 = Math.hypot(dx0, dy0);
+    const t0x = -dx0 / l0;
+    const t0y = -dy0 / l0;
+    const t1x = -cPhi;
+    const t1y = sPhi;
+    const m0 = 150.0;
+    const m1 = 170.0;
+    const u2 = u * u;
+    const u3 = u2 * u;
+    const h00 = 2.0 * u3 - 3.0 * u2 + 1.0;
+    const h10 = u3 - 2.0 * u2 + u;
+    const h01 = -2.0 * u3 + 3.0 * u2;
+    const h11 = u3 - u2;
+    const x = h00 * p0.x + h10 * (m0 * t0x) + h01 * p1x + h11 * (m1 * t1x);
+    const y = h00 * p0.y + h10 * (m0 * t0y) + h01 * p1y + h11 * (m1 * t1y);
+    const wZ = u - 0.09 * u * (1.0 - u) + 0.07 * u * (1.0 - u) * (1.0 - 2.0 * u);
+    const z = p0.z - (p0.z - zP1) * wZ;
+    return new THREE.Vector3(x, y, z);
   }
   if (thetaDeg > 1620.0) {
     const w = Math.min(1.0, Math.max(0.0, (thetaDeg - 1620.0) / 90.0));
@@ -198,8 +234,8 @@ function closedLoopTrackPoint(thetaDeg) {
     const r =
       60.0 +
       (60.0 - 145.0) * ((thetaDeg - 1620.0) / 1620.0) * (1.0 - s) -
-      (60.0 - 42.5) * s;
-    const z = 418.0 + 7.0 * w;
+      (60.0 - 47.0) * s;
+    const z = 418.0 + BASE_VAULT_RISER_Z + 7.0 * w;
     const rad = (thetaDeg * Math.PI) / 180.0;
     return new THREE.Vector3(r * Math.cos(rad), r * Math.sin(rad), z);
   }
@@ -224,8 +260,7 @@ function closedLoopSectionVectors(thetaDeg) {
       const tcy = dy / lXy;
       let blend = 0.0;
       if (thetaDeg < tBotStart) {
-        const w = Math.min(1.0, Math.max(0.0, (tBotStart - thetaDeg) / (tBotStart + 90.0)));
-        blend = Math.sin(Math.PI * Math.pow(w, 0.75));
+        blend = Math.min(1.0, Math.max(0.0, (tBotStart - thetaDeg) / 4.0));
       } else {
         const w = Math.min(1.0, Math.max(0.0, (thetaDeg - 1620.0) / 90.0));
         blend = Math.sin(Math.PI * w);
@@ -264,20 +299,9 @@ function closedLoopTroughBounds(thetaDeg) {
     const uGuide = 2.8 * Math.pow(Math.sin(Math.PI * w), 1.1);
     uMin = Math.max(uMin, uGuide);
   }
-  // Keep marble centered along section normal around -72° on Seg 01
-  if (thetaDeg > -85.0 && thetaDeg < -55.0) {
-    const w = (thetaDeg - -85.0) / 30.0;
-    const uGuide = 0.4 * Math.sin(Math.PI * w);
-    uMin = Math.max(uMin, uGuide);
-  }
-  // Cap outward banking across the [-14°, +18°] bend on Seg 01 so both the Ø25mm marble and halo clear the outer wall
-  if (thetaDeg > -14.0 && thetaDeg < 18.0) {
-    const w = 1.0 - Math.abs(thetaDeg - 2.0) / 16.0;
-    uMax = Math.min(uMax, 3.5 - 2.4 * Math.max(0.0, w));
-  }
-  // Smoothly center at the -90° and 1710° ports
-  if (thetaDeg < -84.0) {
-    const taper = Math.max(0.0, (thetaDeg + 90.0) / 6.0);
+  // Smoothly center approaching the tangential +X intake mouth (-50°) and 1710° top port
+  if (thetaDeg < -40.0) {
+    const taper = Math.max(0.0, (thetaDeg - RETURN_CHUTE_END_DEG) / 10.0);
     uMin *= taper;
     uMax *= taper;
   } else if (thetaDeg > 1705.0) {
@@ -306,7 +330,7 @@ function closedLoopMarblePoint(thetaDeg, uBall = 0.0) {
 // ============================================================================
 const PHYS_GRID_MIN_X = -180.0;
 const PHYS_GRID_MIN_Y = -180.0;
-const PHYS_GRID_MIN_Z = 20.0;
+const PHYS_GRID_MIN_Z = 56.0;
 const PHYS_CELL_SIZE = 18.0;
 const PHYS_NX = 20;
 const PHYS_NY = 20;
@@ -474,14 +498,11 @@ function projectSphereAgainstColliderMesh(pos, radius = 12.5) {
     py = pos.y,
     pz = pos.z;
 
-  // Enforce smooth cylindrical trunk-collar keep-out at top (1688°) and bottom (-72°) portals
+  // Enforce smooth cylindrical trunk-collar keep-out at top (1688°) portal
   const rXy = Math.hypot(px, py);
-  if (pz > 425.0 && px > -20.0 && px < -5.0 && rXy < 46.3 && rXy > 1e-3) {
+  if (pz > 425.0 + BASE_VAULT_RISER_Z && px > -20.0 && px < -5.0 && rXy < 46.3 && rXy > 1e-3) {
     px = (px / rXy) * 46.3;
     py = (py / rXy) * 46.3;
-  } else if (pz < 62.5 && px > 4.0 && px < 20.0 && rXy < 43.8 && rXy > 1e-3) {
-    px = (px / rXy) * 43.8;
-    py = (py / rXy) * 43.8;
   }
 
   const rPad = radius + 0.4;
@@ -659,7 +680,7 @@ function projectSphereAgainstColliderMesh(pos, radius = 12.5) {
 function computeTrackKinematics(thetaDeg) {
   const eps = 0.35;
   const thPlus = Math.min(1710.0, thetaDeg + eps);
-  const thMinus = Math.max(-90.0, thetaDeg - eps);
+  const thMinus = Math.max(RETURN_CHUTE_END_DEG, thetaDeg - eps);
   const dth = Math.max(0.1, thPlus - thMinus);
   const pPlus = closedLoopTrackPoint(thPlus);
   const { pt: pCur, rx: ux, ry: uy } = closedLoopSectionVectors(thetaDeg);
@@ -795,12 +816,12 @@ async function init() {
 
   statusEl.textContent = "Fetching CAD scene manifest...";
   progBar.style.width = "25%";
-  const manifestResp = await fetch("assets/manifest.json?v=44", { cache: "no-store" });
+  const manifestResp = await fetch("assets/manifest.json?v=47", { cache: "no-store" });
   manifest = await manifestResp.json();
 
   statusEl.textContent = "Downloading B-Rep binary mesh buffer...";
   progBar.style.width = "55%";
-  const binResp = await fetch(`${manifest.binary_file}?v=44`, { cache: "no-store" });
+  const binResp = await fetch(`${manifest.binary_file}?v=47`, { cache: "no-store" });
   const arrayBuffer = await binResp.arrayBuffer();
 
   statusEl.textContent = "Constructing Three.js WebGL geometries & physics actors...";
@@ -1041,7 +1062,7 @@ function buildAssembledScene(arrayBuffer) {
       phaseOffset: i * 1.05,
       phase: i < 2 ? "auger" : "track",
       flightIndex: i === 0 ? 1 : 5,
-      z: i === 0 ? 138.42 : 322.42,
+      z: i === 0 ? 138.42 + BASE_VAULT_RISER_Z : 322.42 + BASE_VAULT_RISER_Z,
       theta: 1580.0 - (i - 2) * 390.0,
       uLat: 0.0,
       vuLat: 0.0,
@@ -1087,14 +1108,14 @@ function buildHardwareOverlay() {
     return mesh;
   };
 
-  // 1. Step 1b: N20 Gear Motor in Trunk_Base (0, 0, 0.2..25.7) -> clamps into M5Stack A092 M1/M2 Screw Terminals
+  // 1. Step 1b: N20 Gear Motor in Trunk_Base lowered shroud pocket (0, 0, 27.2..52.7)
   addElectronicActor(
     new THREE.BoxGeometry(12.0, 10.0, 25.5),
     { color: 0x94a3b8, metalness: 0.7, roughness: 0.25 },
-    [0, 0, 12.95],
+    [0, 0, 39.95],
     {
       name: "hw_LA002_N20_Motor",
-      label: "12V 150rpm N20 Gear Motor (Option B drop-in on A092 M1/M2; or 6V LA002 with Option A 12V→6V Buck + H-Bridge)",
+      label: "12V 150rpm N20 Gear Motor (Lowered shroud pocket Z=27.2..53.4 mm — direct drive via Motor_Clutch_Driver)",
       subsystem: "trunk_base",
       step: 1,
       sub_delay: 0.70,
@@ -1104,14 +1125,14 @@ function buildHardwareOverlay() {
     }
   );
 
-  // 2. Step 2a: M5Stack Atomic H-Bridge Driver Base (A092 DRV8876) + ATOM Lite ESP32 (C008) in -Y Base Bay
+  // 2. Step 2a: Front-Accessible (-Y) M5Stack Atomic H-Bridge Driver Base (A092 DRV8876) + ATOM Lite ESP32 (C008)
   addElectronicActor(
-    new THREE.BoxGeometry(48.0, 24.0, 12.0),
+    new THREE.BoxGeometry(48.0, 9.4, 24.0),
     { color: 0x10b981, metalness: 0.45, roughness: 0.3 },
-    [0, -33.0, 11.5],
+    [0, -50.7, 14.9],
     {
       name: "hw_M5Stack_ESPHome_Controller",
-      label: "M5Stack Atomic H-Bridge Driver Base (A092 DRV8876 — Fed by 12V VIN/GND via 2A Fuse F1; powers C008 & M1/M2 Motor)",
+      label: "M5Stack Atomic H-Bridge Driver Base (A092 DRV8876 — Mounted horizontally in front -Y bay, backstopped by Bottom_Electronics_Lid rail)",
       subsystem: "trunk_base",
       step: 2,
       sub_delay: 0.0,
@@ -1121,14 +1142,14 @@ function buildHardwareOverlay() {
     }
   );
 
-  // 2b. M5Stack ATOM Lite ESP32 (C008, 24x24x10mm White Enclosure) snapped onto A092 + Dedicated Rear Bay Option
+  // 2b. M5Stack ATOM Lite ESP32 (C008, 24x9.6x24mm White Enclosure) facing front -Y button window!
   addElectronicActor(
-    new THREE.BoxGeometry(24.0, 24.0, 9.6),
+    new THREE.BoxGeometry(24.0, 9.6, 24.0),
     { color: 0xf8fafc, metalness: 0.15, roughness: 0.25 },
-    [-12.0, -33.0, 5.2],
+    [-12.0, -60.2, 14.9],
     {
       name: "hw_M5Stack_ATOM_Lite_C008",
-      label: "M5Stack ATOM Lite ESP32 (C008 — Powered internally from A092 12V→5V buck; Grove Port carries White GPIO26 & Yellow GPIO32 Data)",
+      label: "M5Stack ATOM Lite ESP32 (C008 — Front-accessible GPIO39 push-button & RGB LED visible through front -Y pedestal window!)",
       subsystem: "trunk_base",
       step: 2,
       sub_delay: 0.25,
@@ -1138,20 +1159,20 @@ function buildHardwareOverlay() {
     }
   );
 
-  // 2c. M5Stack A096 Grove2Dupont 4-Wire Breakout Plug (Black=GND, Red=5V CAPPED, White=GPIO26, Yellow=GPIO32)
+  // 2c. M5Stack A096 Grove2Dupont 4-Wire Breakout Plug (Black=GND, Red=5V CAPPED, Yellow=GPIO26, White=GPIO32)
   addElectronicActor(
     new THREE.BoxGeometry(10.5, 8.0, 5.5),
     { color: 0xfef08a, emissive: 0xeab308, emissiveIntensity: 0.45 },
-    [6.5, -33.0, 5.2],
+    [-29.5, -57.5, 14.9],
     {
       name: "hw_A096_Grove2Dupont_Hub",
-      label: "M5Stack A096 Grove2Dupont Cable (White=GPIO26 Track Data, Yellow=GPIO32 Topper Data, Black=GND; Red=+5V CAPPED for rail isolation)",
+      label: "M5Stack A096 Grove2Dupont Cable (Yellow=GPIO26 Track Data, White=GPIO32 Topper Data, Black=GND; Red=+5V CAPPED for rail isolation)",
       subsystem: "trunk_base",
       step: 2,
       sub_delay: 0.50,
       anim_dur: 0.65,
-      insert_offset: [18, -35, -42],
-      explode: [32, -80, -100],
+      insert_offset: [-24, -35, -42],
+      explode: [-45, -80, -100],
     }
   );
 
@@ -1229,10 +1250,10 @@ function buildHardwareOverlay() {
     }
   );
 
-  // 4. Step 8a: BTF-LIGHTING DC5V WS2812B Pebble Wire Starter Feed Pocket (10.0 x 16.0 mm) in track_seg_01 at theta = -70°
-  const pcbPt = closedLoopLedChannelPoint(-70.0, -10.2, 0.0);
-  const pcbPrev = closedLoopLedChannelPoint(-71.0, -10.2, 0.0);
-  const pcbNext = closedLoopLedChannelPoint(-69.0, -10.2, 0.0);
+  // 4. Step 8a: BTF-LIGHTING DC5V WS2812B Pebble Wire Starter Feed Pocket (10.0 x 16.0 mm) in track_seg_01 at theta = -35°
+  const pcbPt = closedLoopLedChannelPoint(-35.0, -10.2, 0.0);
+  const pcbPrev = closedLoopLedChannelPoint(-36.0, -10.2, 0.0);
+  const pcbNext = closedLoopLedChannelPoint(-34.0, -10.2, 0.0);
   const pcbGeom = new THREE.BoxGeometry(13.0, 8.5, 2.8);
   pcbGeom.rotateZ(Math.atan2(pcbNext.y - pcbPrev.y, pcbNext.x - pcbPrev.x));
   addElectronicActor(
@@ -1253,7 +1274,7 @@ function buildHardwareOverlay() {
 
   // 5. Step 8b: Full-Length BTF-LIGHTING DC5V WS2812B Pebble/Seed Pixel Flexible Wire (B0CCS11V7H, 50 LEDs) snapped into 8.0x3.6 mm Dovetail Channel
   const cobPts = [];
-  for (let deg = -70.0; deg <= 1702.0; deg += 2.0) {
+  for (let deg = -35.0; deg <= 1702.0; deg += 2.0) {
     cobPts.push(closedLoopLedChannelPoint(deg, -9.8, 15.0));
   }
   const cobCurve = new THREE.CatmullRomCurve3(cobPts);
@@ -1349,26 +1370,26 @@ function buildHardwareOverlay() {
     cobLights.push(cLight);
   });
 
-  // 7. Step 9a: 3-Pin JST-SM Extension Cable (B0CT827QQC) inside Rear -X Trunk Groove (X = -32.2, Y = 0, Z = 8..449 mm) -> M5Stack Grove GPIO32
+  // 7. Step 9a: 3-Pin JST-SM Extension Cable (B0CT827QQC) inside unobstructed 150° Trunk Conduit (10.6×8.5 mm, Z = 44..485 mm) -> M5Stack Grove GPIO32
   const cordGeom = new THREE.CylinderGeometry(1.6, 1.6, 441.0, 12);
   cordGeom.rotateX(Math.PI / 2);
   addElectronicActor(
     cordGeom,
     { color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45 },
-    [-32.2, 0, 228.5],
+    [-26.4, 15.25, 228.5 + BASE_VAULT_RISER_Z],
     {
       name: "hw_Topper_Rear_Cable",
-      label: "3-Pin JST-SM Extension Cable (B0CT827QQC — Pressed into Rear -X Trunk Groove from Topper Ring down to M5Stack Grove GPIO32)",
+      label: "3-Pin JST-SM Extension Cable (B0CT827QQC — Dropped into Unobstructed 150° Trunk Conduit from Topper Ring down to M5Stack Grove GPIO32)",
       subsystem: "topper",
       step: 9,
       sub_delay: 0.0,
       anim_dur: 0.65,
-      insert_offset: [-55, 0, 0],
-      explode: [-95, 0, 40],
+      insert_offset: [-47.6, 27.5, 0],
+      explode: [-82.3, 47.5, 40],
     }
   );
 
-  // 8. Step 9b: Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm OD / Ø32mm ID) seated on Trunk_Top at Z = 448.5 mm
+  // 8. Step 9b: Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm OD / Ø32mm ID) seated on Trunk_Top at Z = 484.5 mm
   const puckGeom = new THREE.TorusGeometry(19.25, 3.25, 16, 48);
   const puckVertCount = puckGeom.attributes.position.count;
   const puckColors = new Float32Array(puckVertCount * 3);
@@ -1387,10 +1408,10 @@ function buildHardwareOverlay() {
   const puckMesh = addElectronicActor(
     puckGeom,
     { color: 0xffffff, roughness: 0.2 },
-    [0, 0, 449.0],
+    [0, 0, 449.0 + BASE_VAULT_RISER_Z],
     {
       name: "hw_Topper_LED_Puck",
-      label: "Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm — Seats in Ø46.2mm Rim Recess of Trunk_Top at Z = 447.5 mm, 12 mm Above Marble Chute)",
+      label: "Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm — Seats in Ø46.2mm Rim Recess of Trunk_Top at Z = 483.5 mm, 12 mm Above Marble Chute)",
       subsystem: "topper",
       step: 9,
       sub_delay: 0.55,
@@ -1409,13 +1430,13 @@ function buildHardwareOverlay() {
 
   // 10. Step 10: 8x Bambu Lab Single LED Magnetic Control Switch Lights (ordered #8 Neptune -> #1 Mercury)
   const planetSpecs = [
-    { key: "planet_neptune", name: "Neptune (#8)", deg: 60.0, color: 0x60a5fa, order: 0 },
-    { key: "planet_uranus", name: "Uranus (#7)", deg: 300.0, color: 0x2dd4bf, order: 1 },
-    { key: "planet_saturn", name: "Saturn (#6)", deg: 540.0, color: 0xfacc15, order: 2 },
-    { key: "planet_jupiter", name: "Jupiter (#5)", deg: 660.0, color: 0xfdba74, order: 3 },
-    { key: "planet_mars", name: "Mars (#4)", deg: 900.0, color: 0xf87171, order: 4 },
-    { key: "planet_earth", name: "Earth (#3)", deg: 1140.0, color: 0x38bdf8, order: 5 },
-    { key: "planet_venus", name: "Venus (#2)", deg: 1380.0, color: 0xfde047, order: 6 },
+    { key: "planet_neptune", name: "Neptune (#8)", deg: -15.0, color: 0x60a5fa, order: 0 },
+    { key: "planet_uranus", name: "Uranus (#7)", deg: 240.0, color: 0x2dd4bf, order: 1 },
+    { key: "planet_saturn", name: "Saturn (#6)", deg: 480.0, color: 0xfacc15, order: 2 },
+    { key: "planet_jupiter", name: "Jupiter (#5)", deg: 600.0, color: 0xfdba74, order: 3 },
+    { key: "planet_mars", name: "Mars (#4)", deg: 840.0, color: 0xf87171, order: 4 },
+    { key: "planet_earth", name: "Earth (#3)", deg: 1080.0, color: 0x38bdf8, order: 5 },
+    { key: "planet_venus", name: "Venus (#2)", deg: 1320.0, color: 0xfde047, order: 6 },
     { key: "planet_mercury", name: "Mercury (#1)", deg: 1590.0, color: 0xfbbf24, order: 7 },
   ];
   const ledCylGeom = new THREE.CylinderGeometry(3.75, 3.75, 6.0, 18);
@@ -1538,20 +1559,20 @@ const TRACK_PIECE_SPECS = [
     actorName: "asm_track_seg_01",
     chipLabel: "🟢 01 [Start]",
     chipClass: "special-first",
-    title: "Seg 01 — Bottom Return Ramp & Trunk Base Intake Port (FIRST PIECE)",
-    spanBadge: "θ = -90° → 120° | Z = 50.0 → 63.8 mm",
-    camPos: [-125, -210, 108],
-    camLook: [12, -35, 56],
+    title: "Seg 01 — Tangential +X Bottom Return Ramp & Trunk Base Intake Port (FIRST PIECE)",
+    spanBadge: "θ = -50° → 120° | Z = 84.7 → 124.8 mm",
+    camPos: [165, -205, 145],
+    camLook: [24, -28, 92],
     portRow: {
-      tag: "🟢 START PORT (-90°)",
-      html: "<strong>How Seg 01 Connects to Trunk Base (#1):</strong> From <code>θ = 0°</code> down to <code>-90°</code>, Seg 01 curves smoothly inward from <code>R = 145.0 mm</code> to <code>R = 42.0 mm</code> at the <code>-Y</code> front face of <code>trunk_base</code>. Its inner rail (<code>R = 34.25 mm</code>) hugs the <code>R = 34.0 mm</code> trunk cylinder with a tight <strong><code>0.25 mm</code> radial gap</strong>, while its high wrap-around <strong><code>bot_endcap_wall</code> bumper</strong> stops every marble and funnels it <code>+Y</code> inward (<code>Z = 56.8 → 54.5 mm</code>, a <code>-2.3 mm</code> downhill drop) straight into the Archimedes auger flute!",
+      tag: "🟢 START PORT (Tangential +X, φ = 20°)",
+      html: "<strong>How Seg 01 Connects to Trunk Base (#1):</strong> From <code>θ = 14°</code> down to <code>-50°</code>, Seg 01 follows a C¹ cubic Hermite curve into a straight <code>6.5°</code> downhill tangential <code>+X</code> entry (<code>φ = 20°</code>) into <code>trunk_base</code>'s solid-walled vertical auger flute at <code>Z = 90.5 mm</code>, leaving the front <code>-Y</code> and left <code>-X</code> flute walls 100% unbroken for zero kick-out!",
     },
     downhillHtml:
-      "<strong>Bottom Intake Chute (<code>θ = -90°</code>):</strong> Seats flush against <code>trunk_base</code>'s <code>-Y</code> bottom intake window. Houses the <code>10×16 mm</code> BTF-LIGHTING LED starter feed pocket underneath at <code>θ = -70°</code> and Timing Gate <code>G5</code> at <code>15°</code>.",
+      "<strong>Tangential +X Bottom Intake Chute (<code>θ = -50°</code>):</strong> Drops vertically into <code>trunk_base</code>'s side-entry intake port. Houses the <code>10×16 mm</code> BTF-LIGHTING LED starter feed pocket at <code>θ = -35°</code>, <strong>Neptune (#8)</strong> at <code>-15°</code>, and Timing Gate <code>G5</code> at <code>15°</code>.",
     bracketHtml:
-      "<strong>2× Tier 4 Cantilever Brackets (<code>#4</code>):</strong> Underside <code>Ø4.40 mm</code> socket holes snap onto the <strong><code>θ = 60°</code> (<code>Z = 50.6 mm</code>)</strong> midpoint bracket pegs (plus Neptune <code>#8</code> balcony) AND the <strong><code>θ = 120°</code> (<code>Z = 63.8 mm</code>)</strong> seam bracket pegs.",
+      "<strong>2× Tier 4 Cantilever Brackets (<code>#4</code>):</strong> Underside <code>Ø4.40 mm</code> socket holes snap onto the <strong><code>θ = 60°</code> (<code>Z = 50.6 mm</code>)</strong> split-tine bracket pegs AND the <strong><code>θ = 120°</code> (<code>Z = 63.8 mm</code>)</strong> seam bracket pegs.",
     uphillHtml:
-      "<strong>Uphill 15° Scarf Joint (<code>θ = 120° → Seg 02</code>):</strong> Presents <strong>Twin <code>Ø3.80×5.0 mm</code> Male Snap-Lock Tenon Pegs</strong> (at <code>u = ±14.2 mm, v = -4.2 mm</code> with <code>Ø4.08 mm</code> detent beads) + <strong>Inner/Outer Sidewall Tongues</strong> pointing uphill to receive <strong>Seg 02</strong>.",
+      "<strong>Uphill 8.0° Stepped Half-Lap (<code>θ = 120° → Seg 02</code>):</strong> Presents a lower <code>3.2+ mm</code> shoulder flange across <code>120°..128°</code> so <strong>Seg 02</strong> drops straight down (<code>-Z</code>) cleanly above Bracket #2.",
   },
   {
     pieceIdx: 1,
@@ -1559,49 +1580,32 @@ const TRACK_PIECE_SPECS = [
     actorName: "asm_track_seg_02",
     chipLabel: "Seg 02",
     chipClass: "",
-    title: "Seg 02 — Lower Helical Track (Clicks onto Seg 01 at 120°)",
+    title: "Seg 02 — Lower Helical Track (Drops Onto Seg 01 at 120°)",
     spanBadge: "θ = 120° → 240° | Z = 63.8 → 90.2 mm",
     camPos: [-225, 130, 132],
     camLook: [-65, 38, 72],
     downhillHtml:
-      "<strong>Downhill 15° Scarf Joint (<code>θ = 120° ← Seg 01</code>):</strong> Slide Seg 02 downhill along the <code>15°</code> scarf angle so its <strong>Twin <code>Ø4.30×5.6 mm</code> Female Snap-Lock Sockets + Sidewall Slots</strong> click directly onto <strong>Seg 01's Twin Male Tenon Pegs + Tongues</strong>.",
+      "<strong>Downhill 8.0° Stepped Half-Lap (<code>θ = 120° ← Seg 01</code>):</strong> Lower <strong>Seg 02</strong> straight down (<code>-Z</code>) so its upper half-lap shoulder seats flush on <strong>Seg 01</strong> while snapping onto the <code>120°</code> split-tine bracket pegs.",
     bracketHtml:
       "<strong>3× Tier 4 Bracket Stations (<code>#4</code>):</strong> Shares the <strong><code>120°</code> seam bracket</strong> with Seg 01, snaps onto the <strong><code>180°</code> (<code>Z = 77.0 mm</code>) midpoint bracket</strong>, and seats onto the <strong><code>240°</code> (<code>Z = 90.2 mm</code>) seam bracket</strong>.",
     uphillHtml:
-      "<strong>Uphill 15° Scarf Joint (<code>θ = 240° → Seg 03</code>):</strong> Exposes <strong>Twin <code>Ø3.80×5.0 mm</code> Male Snap-Lock Tenon Pegs + Sidewall Tongues</strong> at <code>240°</code> ready for <strong>Seg 03</strong>.",
-  },
-  {
-    pieceIdx: 2,
-    segNum: 0,
-    actorName: "asm_Track_Joint_Clip",
-    chipLabel: "📎 Clip",
-    chipClass: "",
-    title: "Track_Joint_Clip — Under-Seam U-Cradle Splice Clamp (120° Demo & Retrofit)",
-    spanBadge: "θ = 120° Seam | 16 mm Span",
-    camPos: [-195, 115, 108],
-    camLook: [-68, 40, 62],
-    downhillHtml:
-      "<strong>Snap-On U-Cradle Splice Clamp:</strong> Bridges <code>16 mm</code> across the underside and outer sidewalls of any track-to-track scarf joint (shown at the <code>120°</code> seam between <strong>Seg 01</strong> and <strong>Seg 02</strong>).",
-    bracketHtml:
-      "<strong>Open LED Dovetail Arch:</strong> Central <code>10.8×4.2 mm</code> underside arch keeps the continuous <code>8.0×3.6 mm</code> BTF-LIGHTING Pebble Wire channel <strong>100% unobstructed</strong> across the seam.",
-    uphillHtml:
-      "<strong>Retrofits Older Prints:</strong> If you printed an earlier track revision without male tenon pegs, push two <code>11 mm</code> snippets of raw <code>1.75 mm</code> filament into the <code>Ø2.20 mm</code> dowel holes and snap this clip underneath!",
+      "<strong>Uphill 8.0° Stepped Half-Lap (<code>θ = 240° → Seg 03</code>):</strong> Exposes its lower shoulder flange at <code>240°</code> ready for <strong>Seg 03</strong> to drop vertically onto.",
   },
 ];
 
 // Dynamically populate Seg 03 .. Seg 13 specs
 const SEG_EXTRAS = {
-  3: "Houses <strong>Uranus (#7)</strong> balcony peg at <code>300°</code> &amp; Gravity Timing Gate <strong><code>G4</code></strong> at <code>270°</code>.",
+  3: "Houses <strong>Uranus (#7)</strong> balcony peg at <code>240°</code> &amp; Gravity Timing Gate <strong><code>G4</code></strong> at <code>270°</code>.",
   4: "Smooth 120° helical arc completing Turn 1.33 above the lower trunk.",
-  5: "Houses <strong>Saturn (#6)</strong> ringed planet balcony peg at <code>540°</code>.",
-  6: "Houses <strong>Jupiter (#5)</strong> balcony peg at <code>660°</code> &amp; Gravity Timing Gate <strong><code>G3</code></strong> at <code>630°</code>.",
+  5: "Houses <strong>Saturn (#6)</strong> ringed planet balcony peg at <code>480°</code>.",
+  6: "Houses <strong>Jupiter (#5)</strong> balcony peg at <code>600°</code> &amp; Gravity Timing Gate <strong><code>G3</code></strong> at <code>630°</code>.",
   7: "Smooth 120° mid-tree helical arc transitioning from Tier 3 to Tier 2 brackets.",
-  8: "Houses <strong>Mars (#4)</strong> red planet balcony peg at <code>900°</code>.",
+  8: "Houses <strong>Mars (#4)</strong> red planet balcony peg at <code>840°</code>.",
   9: "Houses front-spine Gravity Timing Gate <strong><code>G2</code></strong> at <code>990°</code>.",
-  10: "Houses <strong>Earth (#3)</strong> balcony peg at <code>1140°</code>.",
+  10: "Houses <strong>Earth (#3)</strong> balcony peg at <code>1080°</code>.",
   11: "Smooth 120° upper-mid helical arc entering Tier 1 upper brackets.",
-  12: "Houses <strong>Venus (#2)</strong> balcony peg at <code>1380°</code> &amp; Gravity Timing Gate <strong><code>G1</code></strong> at <code>1350°</code>.",
-  13: "Final standard helical segment (<code>1440° → 1560°</code>); presents the uphill <code>1560°</code> male tenons that anchor <strong>Seg 14 (Top Entry)</strong>!",
+  12: "Houses <strong>Venus (#2)</strong> balcony peg at <code>1320°</code> &amp; Gravity Timing Gate <strong><code>G1</code></strong> at <code>1350°</code>.",
+  13: "Final standard helical segment (<code>1440° → 1560°</code>); supported by <strong>Bracket #25 (1500°)</strong> &amp; <strong>#26 (1560°)</strong> with its <code>1560°</code> stepped half-lap ready for <strong>Seg 14</strong>!",
 };
 
 for (let k = 3; k <= 13; k++) {
@@ -1613,12 +1617,12 @@ for (let k = 3; k <= 13; k++) {
   const radSeam = (thStart * Math.PI) / 180.0;
   const tierNum = thMid <= 360 ? 4 : thMid <= 720 ? 3 : thMid <= 1080 ? 2 : 1;
   TRACK_PIECE_SPECS.push({
-    pieceIdx: k,
+    pieceIdx: k - 1,
     segNum: k,
     actorName: `asm_track_seg_${String(k).padStart(2, "0")}`,
     chipLabel: `Seg ${String(k).padStart(2, "0")}`,
     chipClass: "",
-    title: `Seg ${String(k).padStart(2, "0")} — Clicks onto Seg ${String(k - 1).padStart(2, "0")} at ${thStart}° → Feeds Seg ${String(k + 1).padStart(2, "0")} at ${thEnd}°`,
+    title: `Seg ${String(k).padStart(2, "0")} — Drops (-Z) onto Seg ${String(k - 1).padStart(2, "0")} at ${thStart}° → Supports Seg ${String(k + 1).padStart(2, "0")} at ${thEnd}°`,
     spanBadge: `θ = ${thStart}° → ${thEnd}° | Z = ${ptStart.z.toFixed(1)} → ${ptEnd.z.toFixed(1)} mm`,
     camPos: [
       Math.round(ptStart.x + 155 * Math.cos(radSeam - 0.38)),
@@ -1630,17 +1634,17 @@ for (let k = 3; k <= 13; k++) {
       Math.round(ptStart.y * 0.82),
       Math.round(ptStart.z + 8),
     ],
-    downhillHtml: `<strong>Downhill 15° Scarf Joint (<code>θ = ${thStart}° ← Seg ${String(k - 1).padStart(2, "0")}</code>):</strong> Slide <strong>Seg ${String(k).padStart(2, "0")}</strong> downhill along the <code>15°</code> scarf angle so its <strong>Twin <code>Ø4.30×5.6 mm</code> Female Snap-Lock Sockets + Sidewall Slots</strong> click onto <strong>Seg ${String(k - 1).padStart(2, "0")}'s Twin <code>Ø3.80 mm</code> Male Tenon Pegs + Tongues</strong>.`,
-    bracketHtml: `<strong>Tier #${tierNum} Cantilever Brackets:</strong> Underside <code>Ø4.40 mm</code> sockets seat onto the <strong><code>${thStart}°</code> seam bracket</strong>, snap onto the <strong><code>${thMid}°</code> (<code>Z = ${(0.5 * (ptStart.z + ptEnd.z)).toFixed(1)} mm</code>) midpoint bracket</strong>, and rest on the <strong><code>${thEnd}°</code> seam bracket</strong>. ${SEG_EXTRAS[k] || ""}`,
-    uphillHtml: `<strong>Uphill 15° Scarf Joint (<code>θ = ${thEnd}° → Seg ${String(k + 1).padStart(2, "0")}</code>):</strong> Presents <strong>Twin <code>Ø3.80×5.0 mm</code> Male Snap-Lock Tenon Pegs</strong> (<code>u = ±14.2 mm, v = -4.2 mm</code>) + <strong>Inner/Outer Sidewall Tongues</strong> pointing uphill to receive <strong>Seg ${String(k + 1).padStart(2, "0")}</strong>.`,
+    downhillHtml: `<strong>Downhill 8.0° Stepped Half-Lap (<code>θ = ${thStart}° ← Seg ${String(k - 1).padStart(2, "0")}</code>):</strong> Lower <strong>Seg ${String(k).padStart(2, "0")}</strong> straight down (<code>-Z</code>) onto <strong>Seg ${String(k - 1).padStart(2, "0")}'s lower shoulder</strong> and click onto the split-tine bracket pegs.`,
+    bracketHtml: `<strong>Tier #${tierNum} Cantilever Brackets:</strong> Underside <code>Ø4.40 mm</code> sockets lock onto the <strong><code>${thStart}°</code> seam bracket</strong>, split-tine <strong><code>${thMid}°</code> (<code>Z = ${(0.5 * (ptStart.z + ptEnd.z)).toFixed(1)} mm</code>) midpoint bracket</strong>, and <strong><code>${thEnd}°</code> seam bracket</strong>. ${SEG_EXTRAS[k] || ""}`,
+    uphillHtml: `<strong>Uphill 8.0° Stepped Half-Lap (<code>θ = ${thEnd}° → Seg ${String(k + 1).padStart(2, "0")}</code>):</strong> Exposes its lower shoulder flange at <code>${thEnd}°</code> to support <strong>Seg ${String(k + 1).padStart(2, "0")}</strong>.`,
   });
 }
 
-// Piece 14: Seg 14 (Last Segment — Top Entry Catch Basin & Trunk Top Discharge Spout)
+// Piece 13: Seg 14 (Last Segment — Top Entry Catch Basin & Trunk Top Discharge Spout)
 TRACK_PIECE_SPECS.push({
-  pieceIdx: 14,
+  pieceIdx: 13,
   segNum: 14,
-  actorName: "asm_track_seg_14",
+  actorName: "asm_track_seg_14_top_entry",
   chipLabel: "🔴 14 [End]",
   chipClass: "special-last",
   title: "Seg 14 — Top Entry Catch Basin & Trunk Top Discharge Spout (LAST PIECE)",
@@ -1649,14 +1653,14 @@ TRACK_PIECE_SPECS.push({
   camLook: [6, -32, 422],
   portRow: {
     tag: "🔴 END PORT (1710° / -90°)",
-    html: "<strong>How Seg 14 Connects to Trunk Top (#3):</strong> From <code>θ = 1620°</code> to <code>1710°</code> (<code>-90°</code>), Seg 14 curves inward from <code>R = 60.0 mm</code> to <code>R = 42.5 mm</code> at the <code>-Y</code> front face of <code>trunk_top</code>. Its inner rail (<code>R = 34.25 mm</code> collar) hugs <code>trunk_top</code>'s <code>R = 34.0 mm</code> cylinder (<code>0.25 mm</code> gap) directly underneath the sloped <code>-Y</code> <strong>Upper Discharge Spout (<code>Z = 435.5 → 431.8 mm</code>)</strong>, while its high wrap-around <strong><code>top_endcap_wall</code> upstream bumper</strong> catches every marble ejected by the auger!",
+    html: "<strong>How Seg 14 Connects to Trunk Top (#3):</strong> From <code>θ = 1620°</code> to <code>1710°</code> (<code>-90°</code>), Seg 14 curves inward from <code>R = 60.0 mm</code> to <code>R = 47.0 mm</code> around <code>trunk_top</code> beneath the sloped <code>-Y</code> <strong>Upper Discharge Spout (<code>Z = 435.5 → 431.8 mm</code>)</strong>, while its wrap-around <strong><code>top_endcap_wall</code> bumper</strong> guides every marble downhill!",
   },
   downhillHtml:
-    "<strong>Downhill 15° Scarf Joint (<code>θ = 1560° ← Seg 13</code>):</strong> Slide <strong>Seg 14</strong> downhill along the <code>15°</code> scarf joint so its <strong>Twin <code>Ø4.30×5.6 mm</code> Female Snap-Lock Sockets + Sidewall Slots</strong> click onto <strong>Seg 13's Twin <code>Ø3.80 mm</code> Male Tenon Pegs + Tongues</strong>.",
+    "<strong>Downhill 8.0° Stepped Half-Lap (<code>θ = 1560° ← Seg 13</code>):</strong> Lower <strong>Seg 14</strong> vertically (<code>-Z</code>) onto <strong>Seg 13</strong>'s shoulder and <strong>Bracket #26 (1560°)</strong>.",
   bracketHtml:
-    "<strong>2× Tier 1 Top Brackets (<code>#1</code>):</strong> Underside <code>Ø4.40 mm</code> sockets snap onto the <strong><code>1560°</code> (<code>Z = 404.8 mm</code>) seam bracket</strong> AND the topmost <strong><code>1620°</code> (<code>Z = 418.0 mm</code>) cantilever bracket</strong>. Houses <strong>Mercury (#1)</strong> at <code>1590°</code> &amp; Start Timing Gate <strong><code>G0</code></strong> at <code>1605°</code>.",
+    "<strong>Anchored by Bracket #26 (1560°):</strong> Supported directly at the <code>1560°</code> seam above Trunk_Top's upper catch collar. Houses <strong>Mercury (#1)</strong> at <code>1590°</code> &amp; Start Timing Gate <strong><code>G0</code></strong> at <code>1605°</code>.",
   uphillHtml:
-    "<strong>Enclosed Upper Catch Basin (<code>θ = 1710° ← Trunk Top Spout</code>):</strong> Marbles exiting the auger drop <code>-3.7 mm</code> onto Seg 14's trough floor (<code>Z_marble = 431.4 mm</code>) and immediately accelerate downhill toward Seg 13.",
+    "<strong>Enclosed Upper Catch Basin (<code>θ = 1710° ← Trunk Top Spout</code>):</strong> Marbles exiting the auger drop into Seg 14's catch basin (58.3 mm² printable base pad) and accelerate downhill toward Seg 13.",
 });
 
 function buildTrackJointVisualizer() {
@@ -1670,7 +1674,7 @@ function buildTrackJointVisualizer() {
   const arrowShaftGeom = new THREE.CylinderGeometry(0.85, 0.85, 14.0, 10);
   const arrowHeadGeom = new THREE.ConeGeometry(2.4, 5.5, 12);
 
-  // 1. Marker 0: START PORT — Seg 01 (-90° Inward Return Chute) <-> Trunk_Base -Y Intake Window
+  // 1. Marker 0: START PORT — Seg 01 (Tangential +X Return Chute, φ=20°) <-> Trunk_Base Side-Entry Intake
   const startPortGroup = new THREE.Group();
   const startRingMat = new THREE.MeshStandardMaterial({
     color: 0x10b981,
@@ -1680,15 +1684,16 @@ function buildTrackJointVisualizer() {
     metalness: 0.5,
   });
   const startRing = new THREE.Mesh(new THREE.TorusGeometry(13.8, 1.15, 14, 36), startRingMat);
-  startRing.position.set(0.0, -34.5, 56.2);
-  startRing.rotation.x = Math.PI / 2;
+  startRing.position.set(22.38, -25.65, RETURN_CHUTE_FLUTE_BALL_Z + 2.71);
+  startRing.rotation.y = Math.PI / 2;
+  startRing.rotation.z = -RETURN_CHUTE_PHI_RAD;
   startPortGroup.add(startRing);
 
-  // Curved Marble Intake Flow Path Arrow: (-90° chute at Y=-42.0, Z=56.8 -> Auger Flute at Y=-17.5, Z=54.5)
+  // Straight Tangential +X Marble Intake Flow Path Arrow along φ = 20° into (0, -17.5, 90.5)
   const intakeCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(18.0, -54.0, 58.5),
-    new THREE.Vector3(0.0, -42.0, 56.8),
-    new THREE.Vector3(0.0, -24.0, 55.0),
+    new THREE.Vector3(37.4, -31.1, RETURN_CHUTE_FLUTE_BALL_Z + 4.5),
+    new THREE.Vector3(22.4, -25.65, RETURN_CHUTE_FLUTE_BALL_Z + 2.7),
+    new THREE.Vector3(4.0, -19.0, RETURN_CHUTE_FLUTE_BALL_Z + 0.5),
   ]);
   const intakeTube = new THREE.Mesh(
     new THREE.TubeGeometry(intakeCurve, 20, 1.25, 10, false),
@@ -1697,12 +1702,12 @@ function buildTrackJointVisualizer() {
   startPortGroup.add(intakeTube);
 
   const intakeCone = new THREE.Mesh(new THREE.ConeGeometry(3.1, 7.0, 14), startRingMat);
-  intakeCone.position.set(0.0, -19.5, 54.6);
-  intakeCone.rotation.z = 0; // Points +Y into trunk_base auger flute!
+  intakeCone.position.set(2.0, -18.2, RETURN_CHUTE_FLUTE_BALL_Z + 0.2);
+  intakeCone.rotation.z = Math.PI / 2 - RETURN_CHUTE_PHI_RAD;
   startPortGroup.add(intakeCone);
 
   const startLabel =
-    "START PORT (θ = -90°, Z = 56.8 → 54.5 mm) — Seg 01's inward return chute (R = 34.25 mm) hugs Trunk_Base (R = 34.0 mm) with a 0.25 mm gap; bot_endcap_wall funnels marbles +Y into the Archimedes auger flute!";
+    "START PORT (Tangential +X, φ = 20°, Z = 93.2 → 90.5 mm) — Seg 01 feeds straight into Trunk_Base's side-entry chute while the solid front -Y and left -X flute walls trap marbles for 100% first-turn auger lift!";
   startPortGroup.traverse((c) => {
     c.userData = { label: startLabel, track_piece_idx: 0 };
   });
@@ -1714,10 +1719,10 @@ function buildTrackJointVisualizer() {
     segB: 1,
     group: startPortGroup,
     mat: startRingMat,
-    center: new THREE.Vector3(0, -34.5, 56.2),
+    center: new THREE.Vector3(22.38, -25.65, RETURN_CHUTE_FLUTE_BALL_Z + 2.71),
   });
 
-  // 2. Markers 1..13: All 13 Track-to-Track 15° Scarf Joints (120°, 240°, ..., 1560°)
+  // 2. Markers 1..13: All 13 Track-to-Track 8.0° Stepped Half-Lap Joints (120°, 240°, ..., 1560°)
   for (let k = 1; k <= 13; k++) {
     const seamDeg = k * 120.0;
     const rad = (seamDeg * Math.PI) / 180.0;
@@ -1748,43 +1753,34 @@ function buildTrackJointVisualizer() {
     localFrame.position.copy(pt);
     localFrame.quaternion.setFromRotationMatrix(basisMat);
 
-    // Scarf seam collar ring around track cross-section
+    // Stepped half-lap seam collar ring around track cross-section
     const ringMesh = new THREE.Mesh(seamRingGeom, seamMat);
     ringMesh.rotation.x = Math.PI / 2;
     ringMesh.position.set(0, 0, 2.5);
     localFrame.add(ringMesh);
 
-    // Twin Ø3.80 x 5.0 mm Male Snap-Lock Tenon Pegs at u = ±14.2 mm, v = -4.2 mm
-    [-14.2, 14.2].forEach((uOff) => {
+    // Twin Ø4.0 mm Split-Tine Cantilever Bracket Snap Peg markers at u = ±10.6 mm
+    [-10.6, 10.6].forEach((uOff) => {
       const pegMesh = new THREE.Mesh(tenonGeom, tenonMat);
-      pegMesh.position.set(uOff, 2.4, -4.2);
+      pegMesh.position.set(uOff, 0.0, -4.5);
+      pegMesh.rotation.x = Math.PI / 2;
       localFrame.add(pegMesh);
-
-      const beadMesh = new THREE.Mesh(beadGeom, tenonMat);
-      beadMesh.position.set(uOff, 5.1, -4.2);
-      localFrame.add(beadMesh);
     });
 
-    // Twin Inner/Outer Sidewall Anti-Torsion Tongues at u = ±13.6 mm, v = +6.2 mm
-    [-13.6, 13.6].forEach((uOff) => {
-      const tMesh = new THREE.Mesh(tongueGeom, seamMat);
-      tMesh.position.set(uOff, 2.0, 6.2);
-      localFrame.add(tMesh);
-    });
-
-    // Downhill 15° Slide-In Direction Arrow above the seam (shows Seg k+1 sliding -tHat into Seg k)
+    // Vertical (-Z) Drop-In Direction Arrow above the seam
     const shaftMesh = new THREE.Mesh(arrowShaftGeom, seamMat);
-    shaftMesh.position.set(0, 8.5, 19.5);
+    shaftMesh.rotation.x = Math.PI / 2;
+    shaftMesh.position.set(0, 0, 24.0);
     localFrame.add(shaftMesh);
 
     const headMesh = new THREE.Mesh(arrowHeadGeom, seamMat);
-    headMesh.position.set(0, 0.5, 19.5);
-    headMesh.rotation.z = Math.PI; // Points -Y in localFrame (-tHat downhill into Seg k)
+    headMesh.rotation.x = -Math.PI / 2; // Points -Z straight down onto stepped half-lap shoulder & split-tine pegs
+    headMesh.position.set(0, 0, 15.0);
     localFrame.add(headMesh);
 
     seamGroup.add(localFrame);
-    const nextPieceIdx = k === 1 ? 1 : k + 1;
-    const seamLabel = `Track Seam #${k} (θ = ${seamDeg}°, Z = ${pt.z.toFixed(1)} mm): Seg ${String(k + 1).padStart(2, "0")}'s Twin Ø4.30mm Female Sockets + Sidewall Slots slide downhill onto Seg ${String(k).padStart(2, "0")}'s Twin Ø3.80mm Male Snap-Lock Tenon Pegs (cyan) + Sidewall Tongues (gold) & ${seamDeg}° Bracket Pegs!`;
+    const nextPieceIdx = k + 1;
+    const seamLabel = `Track Seam #${k} (θ = ${seamDeg}°, Z = ${pt.z.toFixed(1)} mm): Seg ${String(k + 1).padStart(2, "0")}'s 8.0° upper half-lap drops vertically (-Z) onto Seg ${String(k).padStart(2, "0")}'s lower shoulder directly onto ${seamDeg}° Bracket Split-Tine Snap Pegs!`;
     seamGroup.traverse((c) => {
       c.userData = { label: seamLabel, track_piece_idx: nextPieceIdx };
     });
@@ -1802,7 +1798,7 @@ function buildTrackJointVisualizer() {
     });
   }
 
-  // 3. Marker 14: END PORT — Trunk_Top -Y Upper Discharge Spout (Z=435.5->431.8mm) <-> Seg 14 Catch Basin (1710°)
+  // 3. Marker 14: END PORT — Trunk_Top -Y Upper Discharge Spout (Z=471.5->467.8mm) <-> Seg 14 Catch Basin (1710°)
   const endPortGroup = new THREE.Group();
   const endRingMat = new THREE.MeshStandardMaterial({
     color: 0xf43f5e,
@@ -1812,15 +1808,15 @@ function buildTrackJointVisualizer() {
     metalness: 0.5,
   });
   const endRing = new THREE.Mesh(new THREE.TorusGeometry(14.2, 1.2, 14, 36), endRingMat);
-  endRing.position.set(0.0, -34.5, 433.2);
+  endRing.position.set(0.0, -34.5, 433.2 + BASE_VAULT_RISER_Z);
   endRing.rotation.x = Math.PI / 2;
   endPortGroup.add(endRing);
 
-  // Curved Marble Ejection Path Arrow: (Auger Top at Y=-17.5, Z=435.5 -> Seg 14 Catch Basin at Y=-42.5, Z=431.4 -> Rolling toward 1620°)
+  // Curved Marble Ejection Path Arrow: (Auger Top -> Seg 14 Catch Basin -> Rolling toward 1620°)
   const spoutCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.0, -17.5, 435.5),
-    new THREE.Vector3(0.0, -42.5, 431.4),
-    new THREE.Vector3(-22.0, -44.0, 428.0),
+    new THREE.Vector3(0.0, -17.5, 435.5 + BASE_VAULT_RISER_Z),
+    new THREE.Vector3(0.0, -42.5, 431.4 + BASE_VAULT_RISER_Z),
+    new THREE.Vector3(-22.0, -44.0, 428.0 + BASE_VAULT_RISER_Z),
   ]);
   const spoutTube = new THREE.Mesh(
     new THREE.TubeGeometry(spoutCurve, 20, 1.25, 10, false),
@@ -1829,12 +1825,12 @@ function buildTrackJointVisualizer() {
   endPortGroup.add(spoutTube);
 
   const spoutCone = new THREE.Mesh(new THREE.ConeGeometry(3.1, 7.0, 14), endRingMat);
-  spoutCone.position.set(-25.5, -43.5, 427.2);
+  spoutCone.position.set(-25.5, -43.5, 427.2 + BASE_VAULT_RISER_Z);
   spoutCone.rotation.z = Math.PI / 2.2;
   endPortGroup.add(spoutCone);
 
   const endLabel =
-    "END PORT (θ = 1710° / -90°, Z = 435.5 → 431.4 mm) — Seg 14's enclosed upper catch basin (R = 34.25 mm) & top_endcap_wall bumper hug Trunk_Top (R = 34.0 mm) right under the -Y Upper Discharge Spout to catch every ejected marble!";
+    "END PORT (θ = 1710° / -90°, Z = 471.5 → 467.4 mm) — Seg 14's enclosed upper catch basin (R = 34.25 mm) & top_endcap_wall bumper hug Trunk_Top (R = 34.0 mm) right under the -Y Upper Discharge Spout to catch every ejected marble!";
   endPortGroup.traverse((c) => {
     c.userData = { label: endLabel, track_piece_idx: 14 };
   });
@@ -1846,7 +1842,7 @@ function buildTrackJointVisualizer() {
     segB: 15,
     group: endPortGroup,
     mat: endRingMat,
-    center: new THREE.Vector3(0, -34.5, 433.2),
+    center: new THREE.Vector3(0, -34.5, 433.2 + BASE_VAULT_RISER_Z),
   });
 }
 
@@ -2677,26 +2673,28 @@ function updateSimulation(dt) {
     m.group.visible = state.mode !== "plates" && subsystemVisibility.marbles !== false;
     m.isQueued = false;
 
+    const zBladeBase = 42.72 + BASE_VAULT_RISER_Z; // 78.72 mm
+    const zDischarge = 435.5 + BASE_VAULT_RISER_Z; // 471.50 mm
+
     if (m.phase === "auger") {
       augerCount++;
       if (typeof m.flightIndex !== "number") {
-        m.flightIndex = Math.round((m.z - 15.2 - 42.72) / 46.0 - uPhase);
+        m.flightIndex = Math.round((m.z - 15.2 - zBladeBase) / 46.0 - uPhase);
       }
-      const zBlade = 42.72 + 46.0 * (m.flightIndex + uPhase);
-      // Marble rests on the Z = 52.8 mm intake floor until the rising auger flight contacts it from below
-      m.z = Math.max(52.8, zBlade + 15.2);
-      m.speedMmS = state.powerOn && zBlade + 15.2 > 52.8 ? (state.augerRpm / 60.0) * 46.0 : 0.0;
+      const zBlade = zBladeBase + 46.0 * (m.flightIndex + uPhase);
+      // Marble rests on the solid Z = 90.5 mm ball-center flute floor until the rising flight lifts it
+      m.z = Math.max(RETURN_CHUTE_FLUTE_BALL_Z, zBlade + 15.2);
+      m.speedMmS = state.powerOn && zBlade + 15.2 > RETURN_CHUTE_FLUTE_BALL_Z ? (state.augerRpm / 60.0) * 46.0 : 0.0;
       m.bankDeg = 0.0;
       m.marginMm = 11.4;
       // Guided vertically inside the Ø 26.6 mm anti-rotation flute at (X = 0.0, Y = -17.5 mm)
       m.group.position.set(0.0, -17.5, m.z);
-      if (state.powerOn && zBlade + 15.2 > 54.5) {
+      if (state.powerOn && zBlade + 15.2 > RETURN_CHUTE_FLUTE_BALL_Z) {
         m.outerMesh.rotation.x = -(m.z / 12.5);
       }
 
-      // Discharge through Trunk_Top's sloped -Y upper exit spout at Z = 435.5 mm
-      // (completely BELOW the Z = 450.0..468.5 mm Bambu Lab LED Lamp Kit 001 Puck!)
-      if (m.z >= 435.5) {
+      // Discharge through Trunk_Top's sloped -Y upper exit spout at Z = 471.5 mm
+      if (m.z >= zDischarge) {
         m.phase = "chute";
         m.chuteU = 0.0;
         m.speedMmS = 115.0;
@@ -2716,8 +2714,8 @@ function updateSimulation(dt) {
         m.speedMmS = 40.0;
       }
       const u = m.chuteU;
-      const startPt = new THREE.Vector3(0.0, -17.5, 435.5);
-      const endPt = closedLoopMarblePoint(1710.0, 0.0); // (0.0, -42.5, 431.8) — strictly downhill along -Y into enclosed catch basin!
+      const startPt = new THREE.Vector3(0.0, -17.5, zDischarge);
+      const endPt = closedLoopMarblePoint(1710.0, 0.0);
       m.group.position.lerpVectors(startPt, endPt, u);
       if (m.chuteU < maxU) {
         m.outerMesh.rotation.x += (m.speedMmS * physDt) / 12.5;
@@ -2732,18 +2730,18 @@ function updateSimulation(dt) {
       }
     } else if (m.phase === "intake_entry") {
       augerCount++;
-      // Accelerate along sloped +Y bottom intake ramp (L = 24.63 mm, ΔZ = -2.5 mm, sin α = 0.1015, 8.73° chute)
-      const aIntake = (9806.65 * (0.1015 - preset.muR * 0.9948)) / preset.kappa;
+      // Accelerate along straight 6.5° downhill tangential +X intake chute (L = 23.97 mm, ΔZ = -2.71 mm, sin α = 0.1132)
+      const aIntake = (9806.65 * (0.1132 - preset.muR * 0.9936)) / preset.kappa;
       m.speedMmS = Math.min(420.0, Math.max(125.0, (m.speedMmS || 185.0) + aIntake * physDt));
-      m.intakeU = (m.intakeU || 0.0) + (m.speedMmS * physDt) / 24.63;
+      m.intakeU = (m.intakeU || 0.0) + (m.speedMmS * physDt) / 23.97;
       const u = Math.min(1.0, m.intakeU);
-      const startPt = closedLoopMarblePoint(-90.0, 0.0); // (0.0, -42.0, 55.3)
-      const endPt = new THREE.Vector3(0.0, -17.5, 52.8); // Strictly downhill (-2.50 mm) along +Y into flute!
+      const startPt = closedLoopMarblePoint(RETURN_CHUTE_END_DEG, 0.0);
+      const endPt = new THREE.Vector3(0.0, -17.5, RETURN_CHUTE_FLUTE_BALL_Z);
       m.group.position.lerpVectors(startPt, endPt, u);
-      m.outerMesh.rotation.x += (m.speedMmS * physDt) / 12.5;
+      m.outerMesh.rotation.z += (m.speedMmS * physDt) / 12.5;
       if (m.intakeU >= 1.0) {
         m.phase = "auger";
-        m.z = 52.8;
+        m.z = RETURN_CHUTE_FLUTE_BALL_Z;
         m.speedMmS = 0.0;
       }
     }
@@ -2757,7 +2755,7 @@ function updateSimulation(dt) {
   let intakePocketOccupied = dynamicMarbles.some(
     (other) =>
       other.phase === "intake_entry" ||
-      (other.phase === "auger" && other.z < 81.5)
+      (other.phase === "auger" && other.z < RETURN_CHUTE_FLUTE_BALL_Z + 28.0)
   );
 
   const intakeEntryMarble = dynamicMarbles.find((other) => other.phase === "intake_entry");
@@ -2840,19 +2838,19 @@ function updateSimulation(dt) {
     }
 
     let nextTheta = m.theta;
-    let minAllowedTheta = -90.0;
+    let minAllowedTheta = RETURN_CHUTE_END_DEG;
     if (idx === 0) {
       if (intakeEntryMarble) {
         const leadPos = intakeEntryMarble.group.position;
-        let testTheta = Math.max(-90.0, nextTheta);
+        let testTheta = Math.max(RETURN_CHUTE_END_DEG, nextTheta);
         while (testTheta < prevTheta + 2.0) {
           const pTest = closedLoopMarblePoint(testTheta, uLat);
           if (pTest.distanceTo(leadPos) >= 25.05) break;
           testTheta += 0.6;
         }
-        minAllowedTheta = Math.max(-90.0, testTheta);
+        minAllowedTheta = Math.max(RETURN_CHUTE_END_DEG, testTheta);
       } else if (intakePocketOccupied) {
-        minAllowedTheta = -82.0;
+        minAllowedTheta = RETURN_CHUTE_END_DEG + 8.0;
       }
     } else {
       const leader = trackMarbles[idx - 1];
@@ -2866,7 +2864,7 @@ function updateSimulation(dt) {
       minAllowedTheta = testTheta;
     }
 
-    if (idx === 0 && nextTheta <= -90.0 && !intakePocketOccupied) {
+    if (idx === 0 && nextTheta <= RETURN_CHUTE_END_DEG && !intakePocketOccupied) {
       m.phase = "intake_entry";
       m.intakeU = 0.0;
       m.speedMmS = Math.min(360.0, Math.max(120.0, v * 0.55));
@@ -2878,7 +2876,8 @@ function updateSimulation(dt) {
       const loopEl = document.getElementById("stat-loop-count");
       if (loopEl) loopEl.textContent = String(state.loopCount);
 
-      let targetFlight = Math.floor((52.8 - 15.2 - 42.72) / 46.0 - uPhase);
+      const zBladeBase = 42.72 + BASE_VAULT_RISER_Z;
+      let targetFlight = Math.floor((RETURN_CHUTE_FLUTE_BALL_Z - 15.2 - zBladeBase) / 46.0 - uPhase);
       while (
         dynamicMarbles.some(
           (other) =>
@@ -2890,7 +2889,7 @@ function updateSimulation(dt) {
         targetFlight -= 1;
       }
       m.flightIndex = targetFlight;
-      const pEnd = closedLoopMarblePoint(-90.0, 0.0);
+      const pEnd = closedLoopMarblePoint(RETURN_CHUTE_END_DEG, 0.0);
       m.group.position.copy(pEnd);
     } else {
       if (nextTheta < minAllowedTheta) {
@@ -3135,26 +3134,27 @@ function applyExplodeAndVisibility() {
           );
           const easeU = 1.0 - Math.pow(1.0 - rawU, 3);
           if (rawU < 0.996 && ud.insertVec) {
-            if (itemStep === 7 && ud.name && ud.name.startsWith("asm_track_seg_")) {
-              // Two-stage Helical Scarf-Joint Slide-In for Track Segments (Seg 01 -> Seg 14):
-              // Stage 1 (rawU 0..0.55): Approach radially toward cantilever brackets while displaced uphill along helix tangent
-              // Stage 2 (rawU 0.55..1.0): Slide tangentially downhill along 15° scarf angle onto previous segment's Twin Ø3.8mm Male Tenons & drop onto bracket pegs!
-              const segIdx = parseInt(ud.name.replace("asm_track_seg_", ""), 10) || 1;
-              const seamDeg = segIdx === 1 ? -45.0 : (segIdx - 1) * 120.0;
-              const seamRad = (seamDeg * Math.PI) / 180.0;
-              const radialPart = Math.max(0.0, (0.62 - rawU) / 0.62);
-              const slidePart = 1.0 - easeU;
-              const tangDist = segIdx === 1 ? 0.0 : 28.0 * slidePart;
-              const rDist = 42.0 * radialPart * radialPart;
-              insertOffset.set(
-                rDist * Math.cos(seamRad) - tangDist * Math.sin(seamRad),
-                rDist * Math.sin(seamRad) + tangDist * Math.cos(seamRad),
-                20.0 * slidePart
-              );
-              if (segIdx === 1) {
-                // Seg 01 approaches along -Y and slides +Y into Trunk_Base intake port while dropping onto 60°/120° brackets
-                insertOffset.set(16.0 * radialPart, -46.0 * slidePart, 22.0 * slidePart);
+            if (itemStep === 6 && ud.name && ud.name.startsWith("asm_bracket_")) {
+              // Keyhole Drop-In L-Path for 26x Cantilever Brackets:
+              //   Stage 1 (rawU 0..0.55): Push tenon radially inward into the upper keyhole entry window (Z +16.0 mm)
+              //   Stage 2 (rawU 0.55..1.00): Drop -Z down into the 45° dovetail wedge over the ±Y neck detent bumps
+              if (rawU < 0.55) {
+                const p1 = Math.pow(rawU / 0.55, 2) * (3.0 - 2.0 * (rawU / 0.55));
+                const rem = 1.0 - p1;
+                insertOffset.set(
+                  ud.insertVec[0] * rem,
+                  ud.insertVec[1] * rem,
+                  16.0
+                );
+              } else {
+                const t2 = (rawU - 0.55) / 0.45;
+                const p2 = t2 * t2 * (3.0 - 2.0 * t2);
+                insertOffset.set(0.0, 0.0, 16.0 * (1.0 - p2));
               }
+            } else if (itemStep === 7 && ud.name && ud.name.startsWith("asm_track_seg_")) {
+              // Single vertical (-Z) Drop-In for Track Segments (Seg 01 -> Seg 14) onto 8.0° stepped half-laps & split-tine bracket pegs:
+              const slidePart = 1.0 - easeU;
+              insertOffset.set(0.0, 0.0, 42.0 * slidePart);
             } else {
               insertOffset.copy(ud.insertVec).multiplyScalar(1.0 - easeU);
             }
@@ -3248,11 +3248,7 @@ function applyExplodeAndVisibility() {
           if (activeSpec && ud.name === activeSpec.actorName) {
             ud.material.emissive.setHex(0x10b981);
             ud.material.emissiveIntensity = isConnectingNow ? 0.48 : 0.28;
-          } else if (
-            (prevActorName && ud.name === prevActorName) ||
-            (state.activeTrackPieceIdx === 2 &&
-              (ud.name === "asm_track_seg_01" || ud.name === "asm_track_seg_02"))
-          ) {
+          } else if (prevActorName && ud.name === prevActorName) {
             ud.material.emissive.setHex(0xd4af37);
             ud.material.emissiveIntensity = 0.26;
           } else {
@@ -3308,23 +3304,23 @@ const STEP_WIRING_GUIDE = {
       {
         pillClass: "wire-white",
         pillText: "🔗 A096 Grove",
-        html: "Plug 1× <strong>M5Stack A096 Grove2Dupont Cable</strong> into <code>C008</code>'s 4-pin Grove socket (<code>White = GPIO26</code> Track Data, <code>Yellow = GPIO32</code> Topper Data, <code>Black = GND</code> to <code>WAGO-2</code>). <strong>Leave <code>A096 Red (+5V)</code> CAPPED in an empty WAGO port</strong> so the external 5V buck never backfeeds <code>A092</code>!",
+        html: "Plug 1× <strong>M5Stack A096 Grove2Dupont Cable</strong> into <code>C008</code>'s 4-pin Grove socket (<code>Yellow = GPIO26</code> Track Data, <code>White = GPIO32</code> Topper Data, <code>Black = GND</code> to <code>WAGO-4</code>). <strong>Leave <code>A096 Red (+5V)</code> CAPPED / TAPED OFF</strong> so the external 5V buck never backfeeds <code>A092</code>!",
       },
     ],
   },
   3: {
-    title: "🔩 Step 3 Mechanical Joint — Direct Hex Coupler & Snap-In Bottom Cover",
-    badge: "D-SHAFT + SNAP RING",
+    title: "🔩 Step 3 Mechanical Joint — Direct D-Shaft Clamp Coupler & Flush Bottom Lid",
+    badge: "M2.5 CLAMP + FLUSH LID",
     rows: [
       {
         pillClass: "wire-yellow",
-        pillText: "⚙️ D-Shaft Fit",
-        html: "Press the gold <strong>Motor_Clutch_Driver</strong> onto the N20 motor's <code>Ø3.0 mm</code> D-shaft inside the <code>Z = 26.2 mm</code> coupler chamber so its top <code>4.85 mm AF</code> male hex peg points straight up.",
+        pillText: "⚙️ D-Shaft Clamp",
+        html: "Lower the Brown PLA <strong>Motor_Clutch_Driver</strong> onto the N20 motor's <code>Ø3.0 mm</code> D-shaft at <code>Z = 26.2 mm</code> and tighten <code>1× M2.5×6 mm</code> BHCS radial pinch screw into the split clamp ear.",
       },
       {
         pillClass: "wire-motor",
-        pillText: "🛡️ Snap-In Lid",
-        html: "Push <strong>Base_Bottom_Cover</strong> up into the bottom of <code>trunk_base</code>—its upward <strong><code>Ø23.6×2.8 mm</code> Snap-In Hollow Retaining Ring</strong> clicks concentrically inside the central <code>Ø24.0 mm</code> shroud bore with zero screws required!",
+        pillText: "🛡️ Flush Lid",
+        html: "Drop the upright <strong>Bottom_Electronics_Lid</strong> (<code>Ø134.6×2.8 mm</code>) into the vault rabbet and fasten with <code>4× M2.5×6 mm</code> BHCS screws (100% flush with <code>Z=0</code> root pads).",
       },
     ],
   },
@@ -3346,39 +3342,39 @@ const STEP_WIRING_GUIDE = {
       {
         pillClass: "wire-motor",
         pillText: "🌲 #1 → #2 → #3",
-        html: "Stack <strong>trunk_mid (#2)</strong> onto <code>trunk_base (#1)</code> and <strong>trunk_top (#3)</strong> onto <code>trunk_mid (#2)</code> using the <code>15.0 mm</code> tall keyed male tenons (<code>+X/-X</code> anti-rotation flats keep the ball flute, viewing windows &amp; rear <code>10×8 mm</code> wire conduit aligned).",
+        html: "Stack <strong>trunk_mid (#2)</strong> onto <code>trunk_base (#1)</code> and <strong>trunk_top (#3)</strong> onto <code>trunk_mid (#2)</code> using the <code>15.0 mm</code> tall keyed male tenons (<code>+X/-X</code> anti-rotation flats keep the ball flute, viewing windows &amp; <code>150°</code> <code>10.6×8.5 mm</code> wire conduit aligned).",
       },
     ],
   },
   6: {
-    title: "🌿 Step 6 Mechanical Joint — 24× Wedge-Lock Cantilever Brackets (Tiers #4 → #1)",
-    badge: "45° DOVETAIL WEDGES",
+    title: "🌿 Step 6 Mechanical Joint — 26× Keyhole Drop-In Brackets (Tiers #4 → #1)",
+    badge: "KEYHOLE DROP-IN",
     rows: [
       {
+        pillClass: "wire-green",
+        pillText: "✅ 150° Clear Conduit",
+        html: "With the wiring conduit relocated to <code>150°</code> (midway between <code>120°</code> and <code>180°</code> brackets), every one of the 26 brackets clears the wiring channel completely!",
+      },
+      {
         pillClass: "wire-motor",
-        pillText: "🔢 Tiers 4 → 1",
-        html: "Slide 6× brackets per tier (<code>#4</code> longest at bottom → <code>#1</code> shortest at top) down into the 24 helical trunk dovetail slots (every <code>60°</code> from <code>60°</code> to <code>1440°</code>—supporting both segment midpoints and segment seams!).",
+        pillText: "🔢 Keyhole L-Drop",
+        html: "Push each tenon radially inward into the upper <code>16.2×4.85×18.6 mm</code> keyhole entry window, then slide down <code>16 mm</code> into the <code>45°</code> dovetail over the <code>±Y</code> neck bumps (#25 @ <code>1500°</code> &amp; #26 @ <code>1560°</code> anchor Seg 13/14).",
       },
     ],
   },
   7: {
-    title: "🎢 Step 7 Mechanical Joint — Snap-Lock Track Interlocks (1 → 14) + Retrofit Clip",
-    badge: "4-POINT SNAP-LOCK",
+    title: "🎢 Step 7 Mechanical Joint — Vertical -Z Stepped Half-Lap Seams (1 → 14)",
+    badge: "8.0° STEPPED HALF-LAP",
     rows: [
       {
         pillClass: "wire-wireless",
-        pillText: "🔗 Built-In Snap",
-        html: "Each uphill segment end (<code>1..13</code>) has <strong>Twin <code>Ø3.80×5.0 mm</code> Male Snap-Lock Tenon Pegs</strong> (at <code>u = ±14.2 mm, v = -4.2 mm</code> with <code>Ø4.08 mm</code> detent beads) + <strong>Inner/Outer Sidewall Anti-Torsion Tongues</strong> that click directly into the next segment's <code>Ø4.30×5.6 mm</code> female sockets!",
+        pillText: "🔗 Vertical Drop",
+        html: "Drop each segment (<code>2..14</code>) vertically (<code>-Z</code>) so its uphill <code>8.0°</code> stepped shoulder half-lap seats flush onto the previous segment's downhill shoulder directly above its <code>60°</code> cantilever bracket.",
       },
       {
         pillClass: "wire-motor",
-        pillText: "🌿 Seam Brackets",
-        html: "Every segment also has underside <code>Ø4.40 mm</code> bracket peg sockets at <strong>both</strong> midpoint stations (<code>60°, 180°, ...</code>) and seam stations (<code>120°, 240°, ...</code>), so the even-<code>60°</code> cantilever brackets lock directly under every track joint!",
-      },
-      {
-        pillClass: "wire-white",
-        pillText: "📎 Retrofit Clip",
-        html: "<strong>Already printed older track segments without male pegs?</strong> Print <code>Track_Joint_Clip.stl</code> (Plate 3) and snap it across the underside &amp; sidewalls of any seam (with two <code>11 mm</code> snippets of <code>1.75 mm</code> filament in the <code>Ø2.2 mm</code> dowel holes)—its central arch leaves the LED wire channel 100% open!",
+        pillText: "🌿 Split-Tine Pegs",
+        html: "Every underside <code>Ø4.40 mm</code> socket clicks over a flexible <code>Ø4.0×4.5 mm</code> split-tine cantilever bracket peg (<code>0.60 mm</code> center slot + <code>0.26 mm</code> retention ridge) at midpoint and seam stations.",
       },
     ],
   },
@@ -3387,19 +3383,19 @@ const STEP_WIRING_GUIDE = {
     badge: "GROVE GPIO26 + WAGO-3/4",
     rows: [
       {
-        pillClass: "wire-white",
-        pillText: "⚪ White → DATA",
-        html: "Push the <strong>White DuPont pin (<code>GPIO26</code>)</strong> from the <code>A096</code> Grove cable into the <strong>Center <code>DATA</code> pin</strong> of the BTF-LIGHTING Pebble Wire's 3-pin <code>JST-SM</code> input plug.",
+        pillClass: "wire-yellow",
+        pillText: "🟡 Yellow → DATA",
+        html: "Connect the <strong>Yellow wire (<code>GPIO26</code>)</strong> from the <code>A096</code> Grove cable to the <strong>Center <code>DATA</code> wire</strong> of the BTF-LIGHTING Pebble Wire's <strong>hooded 3-pin <code>JST-SM</code> Data Input receptacle</strong> (BTF calls this the '3-pin female connector').",
       },
       {
         pillClass: "wire-red",
         pillText: "🔴 WAGO-3 → +5V",
-        html: "Clamp the Track Wire's <strong>Red <code>+5V</code> power-injection leads</strong> (both bottom start and top return tail) into <strong><code>WAGO-3 (+5V_LED)</code></strong> fed by the dedicated <code>12V → 5.0V 5A</code> buck converter (never draw LED power through <code>C008</code>'s Grove port!).",
+        html: "Clamp the Track Wire's <strong>Red <code>+5V</code> power lead</strong> into <strong><code>WAGO-3 (+5V_LED)</code></strong> fed by the dedicated <code>12V → 5.0V 5A</code> buck converter (never draw LED power through <code>C008</code>'s Grove port!).",
       },
       {
         pillClass: "wire-black",
         pillText: "⚫ WAGO-4 → GND",
-        html: "Clamp the Track Wire's <strong>Black <code>GND</code> leads</strong> into <strong><code>WAGO-4 (GND_LED)</code></strong> (tied to <code>WAGO-2 Star GND</code>), and coil any extra cable slack inside the <code>150+ cm³</code> Hollow Root Vault.",
+        html: "Clamp the Track Wire's <strong>White/Black <code>GND</code> lead</strong> into <strong><code>WAGO-4 (GND_LED)</code></strong> (tied to <code>WAGO-2 Star GND</code>), and coil any extra cable slack inside the <code>150+ cm³</code> Hollow Root Vault.",
       },
     ],
   },
@@ -3408,9 +3404,9 @@ const STEP_WIRING_GUIDE = {
     badge: "GROVE GPIO32 + WAGO-3/4",
     rows: [
       {
-        pillClass: "wire-yellow",
-        pillText: "🟡 Yellow → DATA",
-        html: "Thread the <code>1 m</code> 3-pin <code>JST-SM</code> extension cable (<code>B0CT827QQC</code>) from the Topper Ring straight down the <code>10×8 mm</code> rear (<code>-X</code>) trunk conduit into the base vault. Connect the <strong>Yellow DuPont pin (<code>GPIO32</code>)</strong> from the <code>A096</code> Grove cable to its <strong>Center <code>DATA</code> pin</strong>.",
+        pillClass: "wire-white",
+        pillText: "⚪ White → DATA",
+        html: "Drop the <code>1 m</code> 3-pin <code>JST-SM</code> extension cable (<code>B0CT827QQC</code>) from the Topper Ring straight down the unobstructed <code>10.6×8.5 mm</code> <code>150°</code> trunk conduit into the base vault. Connect the <strong>White wire (<code>GPIO32</code>)</strong> from the <code>A096</code> Grove cable to its <strong>Center <code>DATA</code> wire</strong>.",
       },
       {
         pillClass: "wire-red",
@@ -3419,8 +3415,8 @@ const STEP_WIRING_GUIDE = {
       },
       {
         pillClass: "wire-motor",
-        pillText: "🍎 Crown Tenon",
-        html: "Press-fit <strong>Conduit_Cover_Strip</strong> (with its <code>11.2 mm</code> depth-stop flange) into the rear conduit, then seat <strong>golden_apple_topper (#4)</strong> onto <code>trunk_top (#3)</code>'s upward <strong><code>Ø59.4×4.0 mm</code> Crown Centering Tenon Collar</strong> so the Apple Topper locks concentrically onto the trunk!",
+        pillText: "🍎 Crown + Leaf",
+        html: "Snap the section-matched <strong>Conduit_Cover_Strip_Base / Mid / Top</strong> covers flush over the <code>150°</code> conduit, seat <strong>golden_apple_topper</strong> onto <code>trunk_top (#3)</code>'s <code>Ø59.4×4.0 mm</code> Crown Collar, and snap the standalone Translucent Emerald Green PETG <strong>apple_green_leaf</strong> (Plate 13) into the brown stem socket!",
       },
     ],
   },
@@ -3556,12 +3552,12 @@ function selectBuildPlate(plateIdx) {
   if (plateIdx === -1) {
     plateGroups.forEach((g, idx) => {
       g.visible = true;
-      const col = idx % 4;
-      const row = Math.floor(idx / 4);
-      g.position.set((col - 1.5) * 324.0, (1.0 - row) * 324.0, 0);
+      const col = idx % 5;
+      const row = Math.floor(idx / 5);
+      g.position.set((col - 2.0) * 324.0, (1.5 - row) * 324.0, 0);
     });
     camAnim = {
-      targetPos: new THREE.Vector3(0, -1080, 860),
+      targetPos: new THREE.Vector3(0, -1250, 1020),
       targetLook: new THREE.Vector3(0, 0, 20),
       timeLeft: 0.7,
     };
@@ -4145,7 +4141,7 @@ function initUI() {
   const allBtn = document.createElement("button");
   allBtn.className = "plate-select-btn";
   allBtn.dataset.plate = "-1";
-  allBtn.innerHTML = `<strong>All 12 Build Plates (OrcaSlicer 4×3 Grid — 324 mm Stride)</strong><span>View complete GravMass_Tree_Ultimate_U1.3mf 2D layout</span>`;
+  allBtn.innerHTML = `<strong>All 18 Build Plates (OrcaSlicer 5×4 Grid — 324 mm Stride)</strong><span>View complete GravMass_Tree_Ultimate_U1.3mf 2D layout</span>`;
   allBtn.addEventListener("click", () => selectBuildPlate(-1));
   plateList.appendChild(allBtn);
 
@@ -4167,9 +4163,9 @@ function initUI() {
       const z = Number(btn.dataset.z);
       setSliceZ(z);
       if (z < 5.0) {
-        selectBuildPlate(10); // Plate 11 (Warm & Gas-Giant Planets)
+        selectBuildPlate(16); // Plate 17 (Warm & Gas-Giant Planets)
       } else if (z < 30.0) {
-        selectBuildPlate(8); // Plate 9 (Red Apple Marbles)
+        selectBuildPlate(14); // Plate 15 (Red Apple Marbles)
       }
     });
   });
