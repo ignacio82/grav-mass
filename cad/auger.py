@@ -22,6 +22,8 @@ from common_params import (
     AUGER_HALF_HEIGHT,
     AUGER_HEX_ACROSS_FLATS,
     AUGER_HEX_HEIGHT,
+    AUGER_LOWER_EXTRA_BOTTOM,
+    AUGER_LOWER_HEIGHT,
     AUGER_OD,
     AUGER_PITCH,
     AUGER_SHAFT_DIA,
@@ -123,56 +125,50 @@ def _build_auger_core(
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
 
-    # Embed inner edge of blade 0.8 mm inside the central shaft for a manifold boolean union
+    # Embed inner edge of blade 0.8 mm inside the central shaft for a manifold boolean union.
+    # For auger_lower, extend profile smoothly out to r_outer + 1.0 mm with ZERO vertex at r = r_outer
+    # (prevents OpenCascade tangent-seam boolean degeneracy on >4.3-turn helical sweeps!).
     r_inner_embed = r_shaft - 0.8  # 3.7 mm
-    r_outer_margin = r_outer + 0.6  # 19.6 mm (trimmed cleanly to r_outer = 19.0 mm below)
-    blade_radial_w = r_outer_margin - r_inner_embed
-    r_mid = r_inner_embed + blade_radial_w / 2.0
-    z_margin = 0.0 if is_upper else 5.5
-    z_top_margin = 3.0 if is_upper else 0.0
-    helix_h = height - z_margin - z_top_margin
-
-    # Right-trapezoid blade profile spanning full blade radius:
-    #   - Horizontal top lift face at z_top = z_margin + 1.2 mm (exact pitch 46.0 mm)
-    #   - Outer thickness 2.4 mm at r_outer = 19.0 mm
-    #   - Continuous 45° inward-sloped underside (16.9 mm root thickness at r_shaft = 4.5 mm)
-    z_top = z_margin + AUGER_FLIGHT_THICKNESS / 2.0
-    z_under_outer = z_top - AUGER_FLIGHT_THICKNESS
-    z_under_inner = z_under_outer - (r_outer - r_inner_embed)
-    trap_pts = [
-        (r_inner_embed, z_top),
-        (r_outer_margin, z_top),
-        (r_outer_margin, z_under_outer),
-        (r_outer, z_under_outer),
-        (r_inner_embed, z_under_inner),
-        (r_inner_embed, z_top),
-    ]
-    trap_wire = bd.Wire([bd.Edge.make_line(trap_pts[i], trap_pts[i + 1]) for i in range(len(trap_pts) - 1)])
-    blade_profile = bd.Plane.XZ * bd.Face(trap_wire)
-
-    # For a circular cylinder helix, the Frenet principal normal is strictly horizontal & radial
-    # toward the Z-axis everywhere, so is_frenet=True keeps the top lift face strictly horizontal radially.
-    helix_path = bd.Wire(
-        [
-            bd.Helix(
-                pitch=AUGER_PITCH,
-                height=helix_h,
-                radius=r_mid,
-                center=(0.0, 0.0, z_margin),
-            )
-        ]
-    )
-    blade = bd.sweep(
-        blade_profile,
-        path=helix_path,
-        is_frenet=True,
-    )
-    if abs(start_angle_deg) > 1e-6:
-        blade = bd.Rot(0.0, 0.0, start_angle_deg) * blade
-
     if is_upper:
-        # Clip to [0.0, height] cylinder so leading edge sits flat on Z=0 build plate
-        # and meets auger_lower's top blade edge with zero missing-blade gap
+        r_outer_margin = r_outer + 0.6  # 19.6 mm (trimmed cleanly to r_outer = 19.0 mm below)
+        blade_radial_w = r_outer_margin - r_inner_embed
+        r_mid = r_inner_embed + blade_radial_w / 2.0
+        z_margin = 0.0
+        z_top_margin = 3.0
+        helix_h = height - z_margin - z_top_margin
+
+        z_top = z_margin + AUGER_FLIGHT_THICKNESS / 2.0
+        z_under_outer = z_top - AUGER_FLIGHT_THICKNESS
+        z_under_inner = z_under_outer - (r_outer - r_inner_embed)
+        trap_pts = [
+            (r_inner_embed, z_top),
+            (r_outer_margin, z_top),
+            (r_outer_margin, z_under_outer),
+            (r_outer, z_under_outer),
+            (r_inner_embed, z_under_inner),
+            (r_inner_embed, z_top),
+        ]
+        trap_wire = bd.Wire([bd.Edge.make_line(trap_pts[i], trap_pts[i + 1]) for i in range(len(trap_pts) - 1)])
+        blade_profile = bd.Plane.XZ * bd.Face(trap_wire)
+
+        helix_path = bd.Wire(
+            [
+                bd.Helix(
+                    pitch=AUGER_PITCH,
+                    height=helix_h,
+                    radius=r_mid,
+                    center=(0.0, 0.0, z_margin),
+                )
+            ]
+        )
+        blade = bd.sweep(
+            blade_profile,
+            path=helix_path,
+            is_frenet=True,
+        )
+        if abs(start_angle_deg) > 1e-6:
+            blade = bd.Rot(0.0, 0.0, start_angle_deg) * blade
+
         bound_cyl = bd.Cylinder(
             radius=r_outer,
             height=height,
@@ -180,51 +176,106 @@ def _build_auger_core(
         )
         blade_trimmed = blade & bound_cyl
     else:
-        # Trim lower blade OD to r_outer with a 45° self-supporting bottom entry cone starting
-        # from the Ø 22.0 mm (R = 11.0 mm) base flange at Z = 4.5..12.5 mm (R = 11.0..19.0 mm)
-        r_flange = CLUTCH_FLANGE_OD / 2.0  # 11.0 mm
-        taper_h = r_outer - r_flange       # 8.0 mm
-        lower_cone = bd.Pos(0.0, 0.0, 4.5) * bd.Cone(
-            bottom_radius=r_flange,
-            top_radius=r_outer,
-            height=taper_h,
-            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+        # Lower half (AUGER_LOWER_HEIGHT = 208.0 mm, seated 10.0 mm lower at Z_rel = 27.22 mm):
+        #   - 4-vertex blade profile continuing 45° underside cleanly past r_outer = 19.0 mm (no tangent seam!)
+        #   - Sweep extends from z0 = -1.0 mm to height + 8.0 mm so top/bottom caps are never coplanar
+        #   - Trimmed to Ø 38.0 mm cylinder + 45° self-supporting bottom entry cone at Z_local = 3.0..11.0 mm
+        #     (full-OD R = 19.0 mm blade already begins at Z_rel = 38.22 mm, 3.78 mm BELOW the ball bottom!)
+        #   - Phase-matched via start_angle_deg so top seam matches unchanged auger_upper to 0.00°!
+        r_outer_margin = r_outer + 1.0  # 20.0 mm
+        r_mid = 0.5 * (r_inner_embed + r_outer_margin)
+        z_sweep_start = -1.0
+        helix_h = height + 9.0
+        z_top = z_sweep_start + AUGER_FLIGHT_THICKNESS / 2.0
+        z_under_19 = z_top - AUGER_FLIGHT_THICKNESS
+        z_under_inner = z_under_19 - (r_outer - r_inner_embed)
+        z_under_margin = z_under_19 + (r_outer_margin - r_outer)
+        trap_pts = [
+            (r_inner_embed, z_top),
+            (r_outer_margin, z_top),
+            (r_outer_margin, z_under_margin),
+            (r_inner_embed, z_under_inner),
+            (r_inner_embed, z_top),
+        ]
+        trap_wire = bd.Wire([bd.Edge.make_line(trap_pts[i], trap_pts[i + 1]) for i in range(len(trap_pts) - 1)])
+        blade_profile = bd.Plane.XZ * bd.Face(trap_wire)
+
+        helix_path = bd.Wire(
+            [
+                bd.Helix(
+                    pitch=AUGER_PITCH,
+                    height=helix_h,
+                    radius=r_mid,
+                    center=(0.0, 0.0, z_sweep_start),
+                )
+            ]
         )
-        upper_cyl = bd.Pos(0.0, 0.0, 4.5 + taper_h) * bd.Cylinder(
+        blade = bd.sweep(
+            blade_profile,
+            path=helix_path,
+            is_frenet=True,
+        )
+        bound_cyl = bd.Cylinder(
             radius=r_outer,
-            height=height - (4.5 + taper_h),
+            height=height,
             align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
         )
-        blade_trimmed = blade & (lower_cone + upper_cyl)
+        blade_cyl = blade & bound_cyl
+        r_flange = CLUTCH_FLANGE_OD / 2.0  # 11.0 mm
+        taper_h = r_outer - r_flange       # 8.0 mm (45° support-free from Z_local = 3.0..11.0 mm)
+        chamfer_ring = (
+            bd.Pos(0.0, 0.0, -25.0)
+            * bd.Cylinder(
+                radius=r_outer + 5.0,
+                height=36.0,  # Z = -25..11.0 mm
+                align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+            )
+            - bd.Pos(0.0, 0.0, 3.0)
+            * bd.Cone(
+                bottom_radius=r_flange,
+                top_radius=r_outer,
+                height=taper_h,
+                align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+            )
+        )
+        blade_trimmed = blade_cyl - chamfer_ring
+        if abs(start_angle_deg) > 1e-6:
+            blade_trimmed = bd.Rot(0.0, 0.0, start_angle_deg) * blade_trimmed
 
     core = (shaft + blade_trimmed).solid()
     return core
 
 
 def build_auger_lower() -> bd.Solid:
-    """Build lower half of the Archimedes screw (auger_lower) with:
-      - Base Ø 20.0 mm x 4.5 mm thrust collar flange resting on the trunk_base Z = 37.20 mm ledge
-      - Bottom 5.0 mm female hex socket (0.15 mm radial clearance, 45° self-supporting roof)
-        that mates directly with the top male hex peg on Motor_Clutch_Driver (zero magnets)
-      - Top 5.0 mm male hex coupling peg (0.15 mm radial clearance)
+    """Build lower half of the Archimedes screw (auger_lower, H = 208.0 mm):
+      - Seated 10.0 mm lower (`Z_rel = 27.22 mm`, `Z_world = 63.22 mm`) inside the integrated
+        root-vault motor shroud so its full-OD (`R = 19.0 mm`) helical flight begins at `Z_rel = 38.22 mm`
+        (`3.78 mm` strictly BELOW the bottom of resting marbles at `Z_rel = 42.0 mm`)!
+      - Phase-matched to `auger_upper` at the `Z_rel = 235.22 mm` hex coupling so already-printed
+        `auger_upper` halves drop straight on with 0.00° flight step.
+      - Compact Ø 22.0 mm x 3.0 mm base thrust flange + 45° transition cone + bottom 5.0 mm female hex socket.
     """
-    part = _build_auger_core(AUGER_HALF_HEIGHT)
+    # Old helix started at Z_rel = 37.22 + 5.5 = 42.72 mm at theta=0°;
+    # New sweep starts at Z_rel = (37.22 - AUGER_LOWER_EXTRA_BOTTOM) + (-1.0) = 26.22 mm -> phase shift!
+    z_rel_sweep_start = (37.22 - AUGER_LOWER_EXTRA_BOTTOM) - 1.0
+    phase_match_deg = (((z_rel_sweep_start - 42.72) / AUGER_PITCH) * 360.0) % 360.0
+    part = _build_auger_core(AUGER_LOWER_HEIGHT, start_angle_deg=phase_match_deg, is_upper=False)
 
     # 1. Top 5.0 mm male hex peg with 0.15 mm radial clearance
     apothem_peg = (AUGER_HEX_ACROSS_FLATS / 2.0) - (HEX_COUPLE_CLEARANCE / 2.0)
     hex_poly = bd.RegularPolygon(radius=apothem_peg, side_count=6, major_radius=False)
-    hex_peg = bd.Pos(0.0, 0.0, AUGER_HALF_HEIGHT) * bd.extrude(hex_poly, AUGER_HEX_HEIGHT)
+    hex_peg = bd.Pos(0.0, 0.0, AUGER_LOWER_HEIGHT) * bd.extrude(hex_poly, AUGER_HEX_HEIGHT)
     part = part + hex_peg
 
-    # 2. Base Ø 20.0 mm x 4.5 mm thrust flange + 45° transition cone to shaft
-    r_flange = CLUTCH_FLANGE_OD / 2.0  # 10.0 mm
+    # 2. Compact base Ø 22.0 mm x 3.0 mm thrust flange + 45° transition cone to shaft (Z_local = 0..9.5 mm)
+    r_flange = CLUTCH_FLANGE_OD / 2.0  # 11.0 mm
     r_shaft = AUGER_SHAFT_DIA / 2.0    # 4.5 mm
     flange = bd.Cylinder(
         radius=r_flange,
-        height=4.50,
+        height=3.00,
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    flange_taper = bd.Pos(0.0, 0.0, 4.50) * bd.Cone(
+    flange_taper = bd.Pos(0.0, 0.0, 3.00) * bd.Cone(
         bottom_radius=r_flange,
         top_radius=r_shaft,
         height=r_flange - r_shaft,
@@ -247,8 +298,8 @@ def build_auger_lower() -> bd.Solid:
     part = part - (hex_sock_prism + roof_cone)
 
     # 4. Engrave hidden assembly number "1" on the flat top of the male hex peg
-    #    (Z = 208.0 mm — 100% hidden inside auger_upper's bottom socket once coupled!)
-    num_1 = bd.Pos(0.0, 0.0, AUGER_HALF_HEIGHT + AUGER_HEX_HEIGHT) * make_engraved_label_solid(
+    #    (Z_local = 218.0 mm — 100% hidden inside auger_upper's bottom socket once coupled!)
+    num_1 = bd.Pos(0.0, 0.0, AUGER_LOWER_HEIGHT + AUGER_HEX_HEIGHT) * make_engraved_label_solid(
         "1", char_h=3.2, depth=0.80
     )
     part = part - num_1

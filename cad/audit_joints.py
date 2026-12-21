@@ -24,7 +24,10 @@ from common_params import (
     AUGER_BALL_ORBIT_R,
     AUGER_BORE_DIA,
     AUGER_HALF_HEIGHT,
+    AUGER_LOWER_Z_BASE,
+    AUGER_UPPER_Z_BASE,
     BALL_DIAMETER,
+    BASE_VAULT_RISER_Z,
     BOTTOM_TRAY_TAB_COORDS,
     BRACKET_STATION_COUNT,
     CROWN_SOCKET_DEPTH,
@@ -32,13 +35,22 @@ from common_params import (
     DOVETAIL_ANGULAR_STEP_DEG,
     DOVETAIL_SLOT_Z_OFFSET,
     HELIX_TOTAL_DEG,
+    MOTOR_CLUTCH_Z_BASE,
     N20_DSHAFT_DIA,
     N20_DSHAFT_FLAT,
     PLANET_ANCHOR_DEGS,
+    RETURN_CHUTE_APPROACH_PHI_DEG,
+    RETURN_CHUTE_CHUTE_SLOPE_DEG,
+    RETURN_CHUTE_END_DEG,
     RETURN_CHUTE_END_R,
+    RETURN_CHUTE_FLUTE_BALL_Z,
+    RETURN_CHUTE_TRUNK_MOUTH_S,
     TRACK_BASE_Y,
+    TRUNK_MID_Z_BASE,
     TRUNK_OUTER_R,
     TRUNK_SECTION_HEIGHT,
+    TRUNK_TOP_Z_BASE,
+    TRUNK_TOTAL_HEIGHT,
     WIRE_CONDUIT_ANGLE_DEG,
     WIRE_CONDUIT_W,
     closed_loop_section_plane,
@@ -126,10 +138,10 @@ def main() -> None:
     print(f"Built all subsystems in {time.time() - t0:.2f}s\n")
 
     tb = trunk_parts["trunk_base"]
-    tm = trunk_parts["trunk_mid"].moved(bd.Location((0, 0, TRUNK_SECTION_HEIGHT)))
-    tt = trunk_parts["trunk_top"].moved(bd.Location((0, 0, 2.0 * TRUNK_SECTION_HEIGHT)))
-    topper = tp_parts["golden_apple_topper"].moved(bd.Location((0, 0, 3.0 * TRUNK_SECTION_HEIGHT)))
-    leaf = build_apple_green_leaf(orient_for_print=False).moved(bd.Location((0, 0, 3.0 * TRUNK_SECTION_HEIGHT)))
+    tm = trunk_parts["trunk_mid"].moved(bd.Location((0, 0, TRUNK_MID_Z_BASE)))
+    tt = trunk_parts["trunk_top"].moved(bd.Location((0, 0, TRUNK_TOP_Z_BASE)))
+    topper = tp_parts["golden_apple_topper"].moved(bd.Location((0, 0, TRUNK_TOTAL_HEIGHT)))
+    leaf = build_apple_green_leaf(orient_for_print=False).moved(bd.Location((0, 0, TRUNK_TOTAL_HEIGHT)))
 
     print("=== 1. TRUNK STACK TENONS, TOPPER & STANDALONE LEAF ===")
     v_tb_tm = _inter_vol(tb, tm)
@@ -148,9 +160,9 @@ def main() -> None:
     print(f"base->mid +/-3 deg twist interference: {rot_tm:.2f} mm3")
 
     print("\n=== 2. AUGER & MOTOR DRIVE STACK ===")
-    mcd = auger_parts["Motor_Clutch_Driver"].moved(bd.Location((0, 0, 26.2)))
-    al = auger_parts["auger_lower"].moved(bd.Location((0, 0, 37.22)))
-    au = auger_parts["auger_upper"].moved(bd.Location((0, 0, 37.22 + AUGER_HALF_HEIGHT + 0.1)))
+    mcd = auger_parts["Motor_Clutch_Driver"].moved(bd.Location((0, 0, MOTOR_CLUTCH_Z_BASE)))
+    al = auger_parts["auger_lower"].moved(bd.Location((0, 0, AUGER_LOWER_Z_BASE)))
+    au = auger_parts["auger_upper"].moved(bd.Location((0, 0, AUGER_UPPER_Z_BASE)))
     print(f"mcd vs tb seated={_inter_vol(mcd, tb):.4f}")
     print(f"al vs tb seated={_inter_vol(al, tb):.4f} | al vs mcd seated={_inter_vol(al, mcd):.4f}")
     print(f"al vs au seated={_inter_vol(al, au):.4f} | au vs tm seated={_inter_vol(au, tm):.4f} | au vs tt seated={_inter_vol(au, tt):.4f}")
@@ -159,12 +171,13 @@ def main() -> None:
     ok_au, mv_au, _ = _sweep_axis(au, al, (0, 0, 1), 15.0, 0.5)
     print(f"al +Z sweep vs (mcd+tb): ok={ok_al} max_v={mv_al:.4f}")
     print(f"au +Z sweep vs al: ok={ok_au} max_v={mv_au:.4f}")
-    # Check thrust ledge engagement (al moved -0.5 mm in Z onto tb ledge at Z=37.20)
+    # Check thrust ledge engagement (al moved -0.5 mm in Z onto tb ledge at Z=AUGER_THRUST_SHELF_Z)
     print(f"al dropped -0.5mm onto tb thrust ledge: {_inter_vol(al.moved(bd.Location((0,0,-0.5))), tb):.2f} mm3")
     # Check N20 motor body (12x10x25) + D-shaft (R=1.50, flat=0.50, H=8.4) inside tb pocket & mcd
-    n20_body = bd.Pos(0, 0, 1.2) * bd.Box(12.0, 10.0, 25.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
-    d_cyl = bd.Pos(0, 0, 26.2) * bd.Cylinder(radius=N20_DSHAFT_DIA / 2.0, height=8.4, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
-    d_box = bd.Pos(-N20_DSHAFT_FLAT, 0, 26.2) * bd.Box(N20_DSHAFT_DIA, 2.0 * N20_DSHAFT_DIA, 8.4, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    z_n20 = MOTOR_CLUTCH_Z_BASE - 25.0
+    n20_body = bd.Pos(0, 0, z_n20) * bd.Box(12.0, 10.0, 25.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    d_cyl = bd.Pos(0, 0, MOTOR_CLUTCH_Z_BASE) * bd.Cylinder(radius=N20_DSHAFT_DIA / 2.0, height=8.4, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    d_box = bd.Pos(-N20_DSHAFT_FLAT, 0, MOTOR_CLUTCH_Z_BASE) * bd.Box(N20_DSHAFT_DIA, 2.0 * N20_DSHAFT_DIA, 8.4, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
     d_pin = d_cyl & d_box
     print(f"N20 body vs tb={_inter_vol(n20_body, tb):.4f} | D-shaft vs mcd={_inter_vol(d_pin, mcd):.4f}")
 
@@ -216,9 +229,9 @@ def main() -> None:
     trunk_all = bd.Compound(children=[tb, tm, tt])
     all_brk_comp = bd.Compound(children=list(placed_brackets.values()))
     for s_key, z_c in (
-        ("Conduit_Cover_Strip_Base", 100.0),
-        ("Conduit_Cover_Strip_Mid", 225.0),
-        ("Conduit_Cover_Strip_Top", 375.0),
+        ("Conduit_Cover_Strip_Base", 100.0 + BASE_VAULT_RISER_Z),
+        ("Conduit_Cover_Strip_Mid", 225.0 + BASE_VAULT_RISER_Z),
+        ("Conduit_Cover_Strip_Top", 375.0 + BASE_VAULT_RISER_Z),
     ):
         strip_pl = bd.Plane(
             origin=(conduit_r * math.cos(conduit_rad), conduit_r * math.sin(conduit_rad), z_c),
@@ -233,23 +246,23 @@ def main() -> None:
     # Full-height JST-SM connector envelope inside 150° conduit vs trunk & ALL 26 brackets
     jst_pl = bd.Location((0, 0, 0), (0, 0, WIRE_CONDUIT_ANGLE_DEG))
     jst_sweep = jst_pl * (
-        bd.Pos(29.8, 0.0, 52.0) * bd.Box(7.6, 9.6, 392.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+        bd.Pos(29.8, 0.0, 52.0 + BASE_VAULT_RISER_Z) * bd.Box(7.6, 9.6, 392.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
     )
     print(
         f"Full-height 150° JST-SM conduit envelope (7.6x9.6mm) vs trunk={_inter_vol(jst_sweep, trunk_all):.4f} | "
         f"vs all 26 brackets={_inter_vol(jst_sweep, all_brk_comp):.4f}"
     )
 
-    print("\n=== 5. BOTTOM_ELECTRONICS_LID TRAY & VAULT COMPONENTS ===")
+    print("\n=== 5. BOTTOM_ELECTRONICS_LID TRAY & FRONT ESP32 BAY ===")
     lid = trunk_parts["Bottom_Electronics_Lid"]
     print(f"Bottom_Electronics_Lid vs tb (Z=0)={_inter_vol(lid, tb):.4f}")
     # Check 4x M2.5 tab holes on Lid vs tb
     for idx, (tx, ty) in enumerate(BOTTOM_TRAY_TAB_COORDS, start=1):
         m25_pin = bd.Pos(tx, ty, 0.0) * bd.Cylinder(radius=1.25, height=9.5, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
         print(f"  M2.5 tab #{idx} ({tx:.1f},{ty:.1f}) vs Lid={_inter_vol(m25_pin, lid):.4f} (0=through hole)")
-    # Check A092+C008 (48x24x18) + HT3.96 plug headroom (58 mm) on Lid (0.0, -31.0, 2.8) vs tb & lid
-    a092_plug_gauge = bd.Pos(0.0, -31.0, 2.85) * bd.Box(58.0, 24.0, 18.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
-    print(f"A092+C008+HT3.96 (58x24x18mm) vs tb={_inter_vol(a092_plug_gauge, tb):.4f} vs Lid={_inter_vol(a092_plug_gauge, lid):.4f}")
+    # Check front -Y A092+C008 (48x19x24mm at Y=-65..-46, Z=2.9..26.9) + front button finger probe
+    a092_front_gauge = bd.Pos(0.0, -65.0, 2.90) * bd.Box(48.0, 19.0, 24.0, align=(bd.Align.CENTER, bd.Align.MIN, bd.Align.MIN))
+    print(f"Front -Y A092+C008 (48x19x24mm) vs tb={_inter_vol(a092_front_gauge, tb):.4f} vs Lid={_inter_vol(a092_front_gauge, lid):.4f}")
 
     print("\n=== 6. PLANETS (KA006 CRUSH RIBS), BAYONET MARBLES, WAND & PEBBLE BAY ===")
     # Test every planet on its PLANET_ANCHOR_DEGS balcony peg
@@ -266,13 +279,13 @@ def main() -> None:
     print(f"Saturn peg bead overlap at dz=+0.85mm={_inter_vol(s05, sat_placed.moved(bd.Location((0,0,0.85)))):.4f} | at dz=+1.5mm={_inter_vol(s05, sat_placed.moved(bd.Location((0,0,1.5)))):.4f}")
     ka006 = bd.Pos(0, 0, BAMBU_MAG_LED_Z_OFFSET) * bd.Cylinder(radius=BAMBU_MAG_LED_DIA/2.0, height=BAMBU_MAG_LED_HEIGHT, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
     print(f"Mercury KA006 (Ø7.50) crush rib engagement={_inter_vol(tp_parts['planet_mercury'], ka006):.4f} mm3 | Ø6.90 slip gauge={_inter_vol(tp_parts['planet_mercury'], bd.Pos(0,0,BAMBU_MAG_LED_Z_OFFSET)*bd.Cylinder(radius=3.45, height=6.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))):.4f}")
-    crown_tenon_zone = bd.Pos(0, 0, 450.0) * (bd.Cylinder(radius=29.7, height=4.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)) - bd.Cylinder(radius=25.0, height=4.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)))
-    lamp_puck = bd.Pos(0, 0, 450.0) * bd.Cylinder(radius=CROWN_SOCKET_DIA/2.0 - 0.1, height=CROWN_SOCKET_DEPTH - 0.1, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
-    print(f"Sparkleiot 45mm LED puck inside topper crown (Z=450..454.5) vs topper={_inter_vol(bd.Pos(0,0,450)*bd.Cylinder(radius=22.5, height=3.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)), topper):.4f} | crown tenon overlap={_inter_vol(crown_tenon_zone, topper):.4f}")
+    crown_tenon_zone = bd.Pos(0, 0, TRUNK_TOTAL_HEIGHT) * (bd.Cylinder(radius=29.7, height=4.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)) - bd.Cylinder(radius=25.0, height=4.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)))
+    lamp_puck = bd.Pos(0, 0, TRUNK_TOTAL_HEIGHT) * bd.Cylinder(radius=CROWN_SOCKET_DIA/2.0 - 0.1, height=CROWN_SOCKET_DEPTH - 0.1, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    print(f"Sparkleiot 45mm LED puck inside topper crown (Z={TRUNK_TOTAL_HEIGHT:.0f}..{TRUNK_TOTAL_HEIGHT+4.5:.1f}) vs topper={_inter_vol(bd.Pos(0,0,TRUNK_TOTAL_HEIGHT)*bd.Cylinder(radius=22.5, height=3.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)), topper):.4f} | crown tenon overlap={_inter_vol(crown_tenon_zone, topper):.4f}")
     wand = tp_parts["Magic_LED_Wand"]
     wand_bb = wand.bounding_box()
     print(f"Magic_LED_Wand bbox: {wand_bb.size} minZ={wand_bb.min.Z:.2f}")
-    wand_holster_probe = bd.Pos(52.0 * math.cos(math.radians(30)), 52.0 * math.sin(math.radians(30)), 6.0) * bd.Cylinder(radius=5.6, height=22.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    wand_holster_probe = bd.Pos(52.0 * math.cos(math.radians(30)), 52.0 * math.sin(math.radians(30)), 6.0 + BASE_VAULT_RISER_Z) * bd.Cylinder(radius=5.6, height=22.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
     print(f"Wand pommel (Ø11.2mm) in trunk_base holster (R=52,+30°) overlap={_inter_vol(wand_holster_probe, tb):.4f}")
     # Check Pebble LED rigid 6.2x3.2 pill passing rotated flat through 4.6mm throat into 8.4x3.6mm bay
     pl_60 = closed_loop_section_plane(60.0, scarf_tilt_deg=0.0)
@@ -294,7 +307,7 @@ def main() -> None:
     worst_ball_v = 0.0
     worst_loc = ""
     segs = [(s[1], s[2], segs_world[i]) for i, s in enumerate(specs)]
-    for deg in range(1710, -95, -15):
+    for deg in range(1710, int(RETURN_CHUTE_END_DEG) - 1, -15):
         pt = closed_loop_track_point(float(deg))
         ball = bd.Pos(pt.X, pt.Y, pt.Z + 6.80) * bd.Sphere(radius=r_ball - 0.05)
         local_obs = [tb, tm, tt, topper]
@@ -307,20 +320,27 @@ def main() -> None:
         if v > worst_ball_v:
             worst_ball_v = v
             worst_loc = f"track theta={deg}° ({pt.X:.1f}, {pt.Y:.1f}, {pt.Z+6.8:.1f})"
-    for z in range(56, 434, 10):
+    for z in range(int(RETURN_CHUTE_FLUTE_BALL_Z + 1.5), int(434 + BASE_VAULT_RISER_Z), 10):
         ball = bd.Pos(0.0, -AUGER_BALL_ORBIT_R, float(z)) * bd.Sphere(radius=r_ball - 0.05)
         v = _inter_vol(ball, tb) + _inter_vol(ball, tm) + _inter_vol(ball, tt)
         if v > worst_ball_v:
             worst_ball_v = v
             worst_loc = f"flute Z={z} mm"
+    phi_in = math.radians(RETURN_CHUTE_APPROACH_PHI_DEG)
+    tan_in = math.tan(math.radians(RETURN_CHUTE_CHUTE_SLOPE_DEG))
     for k in range(6):
         t = k / 5.0
-        ball_in = bd.Pos(0.0, -RETURN_CHUTE_END_R + (RETURN_CHUTE_END_R - AUGER_BALL_ORBIT_R) * t, 55.3 - 3.3 * t) * bd.Sphere(radius=r_ball - 0.05)
+        s_val = RETURN_CHUTE_TRUNK_MOUTH_S * (1.0 - t)
+        ball_in = bd.Pos(
+            s_val * math.cos(phi_in),
+            -AUGER_BALL_ORBIT_R - s_val * math.sin(phi_in),
+            RETURN_CHUTE_FLUTE_BALL_Z + s_val * tan_in,
+        ) * bd.Sphere(radius=r_ball - 0.05)
         v_in = _inter_vol(ball_in, tb) + _inter_vol(ball_in, segs[0][2])
         if v_in > worst_ball_v:
             worst_ball_v = v_in
             worst_loc = f"intake chute t={t:.1f}"
-        ball_out = bd.Pos(0.0, -17.5 - 29.5 * t, 436.2 - 5.37 * t) * bd.Sphere(radius=r_ball - 0.05)
+        ball_out = bd.Pos(0.0, -17.5 - 29.5 * t, (436.2 + BASE_VAULT_RISER_Z) - 5.37 * t) * bd.Sphere(radius=r_ball - 0.05)
         v_out = _inter_vol(ball_out, tt) + _inter_vol(ball_out, topper) + _inter_vol(ball_out, segs[-1][2])
         if v_out > worst_ball_v:
             worst_ball_v = v_out

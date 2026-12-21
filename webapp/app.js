@@ -90,12 +90,12 @@ const LED_MODE_NAMES = ["OFF", "STEADY GLOW", "BREATHE PULSE", "STROBE FLASH"];
 
 // Galileo-Newton Gravity Chronometer Timing Gates (G0..G5) & Lab State
 const TIMING_GATES = [
-  { id: 0, code: "G0", name: "G0 (Top Start)", deg: 1605.0, z: 414.71, sFromG0: 0.0, dhFromG0: 0.0 },
-  { id: 1, code: "G1", name: "G1 (Turn 1 Front)", deg: 1350.0, z: 358.75, sFromG0: 305.79, dhFromG0: 55.96 },
-  { id: 2, code: "G2", name: "G2 (Turn 2 Front)", deg: 990.0, z: 279.75, sFromG0: 837.40, dhFromG0: 134.96 },
-  { id: 3, code: "G3", name: "G3 (Turn 3 Front)", deg: 630.0, z: 200.75, sFromG0: 1486.55, dhFromG0: 213.96 },
-  { id: 4, code: "G4", name: "G4 (Turn 4 Front)", deg: 270.0, z: 121.75, sFromG0: 2253.58, dhFromG0: 292.96 },
-  { id: 5, code: "G5", name: "G5 (Bottom Finish)", deg: 15.0, z: 65.79, sFromG0: 2868.34, dhFromG0: 348.92 },
+  { id: 0, code: "G0", name: "G0 (Top Start)", deg: 1605.0, z: 450.71, sFromG0: 0.0, dhFromG0: 0.0 },
+  { id: 1, code: "G1", name: "G1 (Turn 1 Front)", deg: 1350.0, z: 394.75, sFromG0: 305.79, dhFromG0: 55.96 },
+  { id: 2, code: "G2", name: "G2 (Turn 2 Front)", deg: 990.0, z: 315.75, sFromG0: 837.40, dhFromG0: 134.96 },
+  { id: 3, code: "G3", name: "G3 (Turn 3 Front)", deg: 630.0, z: 236.75, sFromG0: 1486.55, dhFromG0: 213.96 },
+  { id: 4, code: "G4", name: "G4 (Turn 4 Front)", deg: 270.0, z: 157.75, sFromG0: 2253.58, dhFromG0: 292.96 },
+  { id: 5, code: "G5", name: "G5 (Bottom Finish)", deg: 15.0, z: 101.79, sFromG0: 2868.34, dhFromG0: 348.92 },
 ];
 const timingGateActors = [];
 const gravLab = {
@@ -167,30 +167,66 @@ function buildBufferGeometry(buffer, vOffset, vCount, tOffset, tCount) {
   return geom;
 }
 
+const BASE_VAULT_RISER_Z = 36.0;
+const RETURN_CHUTE_END_DEG = -50.0;
+const RETURN_CHUTE_PHI_RAD = (20.0 * Math.PI) / 180.0;
+const RETURN_CHUTE_STRAIGHT_JOIN_S = 39.82;
+const RETURN_CHUTE_TRUNK_MOUTH_S = 23.82;
+const RETURN_CHUTE_FLUTE_BALL_Z = 54.5 + BASE_VAULT_RISER_Z; // 90.50 mm
+const RETURN_CHUTE_FLUTE_TRACK_Z = RETURN_CHUTE_FLUTE_BALL_Z - 5.8274; // 84.6726 mm
+const RETURN_CHUTE_TAN_SLOPE = Math.tan((6.5 * Math.PI) / 180.0);
+
 function helixPoint(thetaDeg) {
   const u = thetaDeg / 1620.0;
   const r = 145.0 + (60.0 - 145.0) * u;
   const rad = (thetaDeg * Math.PI) / 180.0;
-  const z = 62.5 + 79.0 * (thetaDeg / 360.0);
+  const z = 62.5 + BASE_VAULT_RISER_Z + 79.0 * (thetaDeg / 360.0);
   return new THREE.Vector3(r * Math.cos(rad), r * Math.sin(rad), z);
 }
 
 function closedLoopTrackPoint(thetaDeg) {
   const tBotStart = 14.0;
   if (thetaDeg < tBotStart) {
-    const w = Math.min(1.0, Math.max(0.0, (tBotStart - thetaDeg) / (tBotStart + 90.0)));
-    const w2 = w * w;
-    const w3 = w2 * w;
-    const s = (4.0 * w2 + 18.0 * w3) / (1.0 + 4.0 * w2 + 17.0 * w3);
-    const rHelix = 145.0 + (60.0 - 145.0) * (thetaDeg / 1620.0);
-    const r = rHelix * (1.0 - s) + 42.0 * s;
-    const zStart = 62.5 + 79.0 * (tBotStart / 360.0);
-    const zEnd = 48.5;
-    const omw = 1.0 - w;
-    const wZ = 1.62 * w - 0.62 * w2 + 0.72 * w2 * omw * omw;
-    const z = zStart - (zStart - zEnd) * wZ;
-    const rad = (thetaDeg * Math.PI) / 180.0;
-    return new THREE.Vector3(r * Math.cos(rad), r * Math.sin(rad), z);
+    const tJoinDeg = -40.0;
+    const cPhi = Math.cos(RETURN_CHUTE_PHI_RAD);
+    const sPhi = Math.sin(RETURN_CHUTE_PHI_RAD);
+    const sJoin = RETURN_CHUTE_STRAIGHT_JOIN_S;
+    const sMouth = RETURN_CHUTE_TRUNK_MOUTH_S;
+    const p1x = sJoin * cPhi;
+    const p1y = -17.5 - sJoin * sPhi;
+    const zFlute = RETURN_CHUTE_FLUTE_TRACK_Z;
+    const zP1 = zFlute + sJoin * RETURN_CHUTE_TAN_SLOPE;
+
+    if (thetaDeg <= tJoinDeg) {
+      const s = sJoin - (tJoinDeg - thetaDeg) * ((sJoin - sMouth) / (tJoinDeg - RETURN_CHUTE_END_DEG));
+      return new THREE.Vector3(s * cPhi, -17.5 - s * sPhi, zFlute + s * RETURN_CHUTE_TAN_SLOPE);
+    }
+
+    const u = Math.max(0.0, Math.min(1.0, (tBotStart - thetaDeg) / (tBotStart - tJoinDeg)));
+    const p0 = helixPoint(tBotStart);
+    const rad0 = (tBotStart * Math.PI) / 180.0;
+    const r0 = 145.0 + (60.0 - 145.0) * (tBotStart / 1620.0);
+    const drDth = (60.0 - 145.0) / ((1620.0 * Math.PI) / 180.0);
+    const dx0 = drDth * Math.cos(rad0) - r0 * Math.sin(rad0);
+    const dy0 = drDth * Math.sin(rad0) + r0 * Math.cos(rad0);
+    const l0 = Math.hypot(dx0, dy0);
+    const t0x = -dx0 / l0;
+    const t0y = -dy0 / l0;
+    const t1x = -cPhi;
+    const t1y = sPhi;
+    const m0 = 150.0;
+    const m1 = 170.0;
+    const u2 = u * u;
+    const u3 = u2 * u;
+    const h00 = 2.0 * u3 - 3.0 * u2 + 1.0;
+    const h10 = u3 - 2.0 * u2 + u;
+    const h01 = -2.0 * u3 + 3.0 * u2;
+    const h11 = u3 - u2;
+    const x = h00 * p0.x + h10 * (m0 * t0x) + h01 * p1x + h11 * (m1 * t1x);
+    const y = h00 * p0.y + h10 * (m0 * t0y) + h01 * p1y + h11 * (m1 * t1y);
+    const wZ = u - 0.09 * u * (1.0 - u) + 0.07 * u * (1.0 - u) * (1.0 - 2.0 * u);
+    const z = p0.z - (p0.z - zP1) * wZ;
+    return new THREE.Vector3(x, y, z);
   }
   if (thetaDeg > 1620.0) {
     const w = Math.min(1.0, Math.max(0.0, (thetaDeg - 1620.0) / 90.0));
@@ -198,8 +234,8 @@ function closedLoopTrackPoint(thetaDeg) {
     const r =
       60.0 +
       (60.0 - 145.0) * ((thetaDeg - 1620.0) / 1620.0) * (1.0 - s) -
-      (60.0 - 42.5) * s;
-    const z = 418.0 + 7.0 * w;
+      (60.0 - 47.0) * s;
+    const z = 418.0 + BASE_VAULT_RISER_Z + 7.0 * w;
     const rad = (thetaDeg * Math.PI) / 180.0;
     return new THREE.Vector3(r * Math.cos(rad), r * Math.sin(rad), z);
   }
@@ -224,8 +260,7 @@ function closedLoopSectionVectors(thetaDeg) {
       const tcy = dy / lXy;
       let blend = 0.0;
       if (thetaDeg < tBotStart) {
-        const w = Math.min(1.0, Math.max(0.0, (tBotStart - thetaDeg) / (tBotStart + 90.0)));
-        blend = Math.sin(Math.PI * Math.pow(w, 0.75));
+        blend = Math.min(1.0, Math.max(0.0, (tBotStart - thetaDeg) / 4.0));
       } else {
         const w = Math.min(1.0, Math.max(0.0, (thetaDeg - 1620.0) / 90.0));
         blend = Math.sin(Math.PI * w);
@@ -264,20 +299,9 @@ function closedLoopTroughBounds(thetaDeg) {
     const uGuide = 2.8 * Math.pow(Math.sin(Math.PI * w), 1.1);
     uMin = Math.max(uMin, uGuide);
   }
-  // Keep marble centered along section normal around -72° on Seg 01
-  if (thetaDeg > -85.0 && thetaDeg < -55.0) {
-    const w = (thetaDeg - -85.0) / 30.0;
-    const uGuide = 0.4 * Math.sin(Math.PI * w);
-    uMin = Math.max(uMin, uGuide);
-  }
-  // Cap outward banking across the [-14°, +18°] bend on Seg 01 so both the Ø25mm marble and halo clear the outer wall
-  if (thetaDeg > -14.0 && thetaDeg < 18.0) {
-    const w = 1.0 - Math.abs(thetaDeg - 2.0) / 16.0;
-    uMax = Math.min(uMax, 3.5 - 2.4 * Math.max(0.0, w));
-  }
-  // Smoothly center at the -90° and 1710° ports
-  if (thetaDeg < -84.0) {
-    const taper = Math.max(0.0, (thetaDeg + 90.0) / 6.0);
+  // Smoothly center approaching the tangential +X intake mouth (-50°) and 1710° top port
+  if (thetaDeg < -40.0) {
+    const taper = Math.max(0.0, (thetaDeg - RETURN_CHUTE_END_DEG) / 10.0);
     uMin *= taper;
     uMax *= taper;
   } else if (thetaDeg > 1705.0) {
@@ -306,7 +330,7 @@ function closedLoopMarblePoint(thetaDeg, uBall = 0.0) {
 // ============================================================================
 const PHYS_GRID_MIN_X = -180.0;
 const PHYS_GRID_MIN_Y = -180.0;
-const PHYS_GRID_MIN_Z = 20.0;
+const PHYS_GRID_MIN_Z = 56.0;
 const PHYS_CELL_SIZE = 18.0;
 const PHYS_NX = 20;
 const PHYS_NY = 20;
@@ -474,14 +498,11 @@ function projectSphereAgainstColliderMesh(pos, radius = 12.5) {
     py = pos.y,
     pz = pos.z;
 
-  // Enforce smooth cylindrical trunk-collar keep-out at top (1688°) and bottom (-72°) portals
+  // Enforce smooth cylindrical trunk-collar keep-out at top (1688°) portal
   const rXy = Math.hypot(px, py);
-  if (pz > 425.0 && px > -20.0 && px < -5.0 && rXy < 46.3 && rXy > 1e-3) {
+  if (pz > 425.0 + BASE_VAULT_RISER_Z && px > -20.0 && px < -5.0 && rXy < 46.3 && rXy > 1e-3) {
     px = (px / rXy) * 46.3;
     py = (py / rXy) * 46.3;
-  } else if (pz < 62.5 && px > 4.0 && px < 20.0 && rXy < 43.8 && rXy > 1e-3) {
-    px = (px / rXy) * 43.8;
-    py = (py / rXy) * 43.8;
   }
 
   const rPad = radius + 0.4;
@@ -659,7 +680,7 @@ function projectSphereAgainstColliderMesh(pos, radius = 12.5) {
 function computeTrackKinematics(thetaDeg) {
   const eps = 0.35;
   const thPlus = Math.min(1710.0, thetaDeg + eps);
-  const thMinus = Math.max(-90.0, thetaDeg - eps);
+  const thMinus = Math.max(RETURN_CHUTE_END_DEG, thetaDeg - eps);
   const dth = Math.max(0.1, thPlus - thMinus);
   const pPlus = closedLoopTrackPoint(thPlus);
   const { pt: pCur, rx: ux, ry: uy } = closedLoopSectionVectors(thetaDeg);
@@ -795,12 +816,12 @@ async function init() {
 
   statusEl.textContent = "Fetching CAD scene manifest...";
   progBar.style.width = "25%";
-  const manifestResp = await fetch("assets/manifest.json?v=46", { cache: "no-store" });
+  const manifestResp = await fetch("assets/manifest.json?v=47", { cache: "no-store" });
   manifest = await manifestResp.json();
 
   statusEl.textContent = "Downloading B-Rep binary mesh buffer...";
   progBar.style.width = "55%";
-  const binResp = await fetch(`${manifest.binary_file}?v=46`, { cache: "no-store" });
+  const binResp = await fetch(`${manifest.binary_file}?v=47`, { cache: "no-store" });
   const arrayBuffer = await binResp.arrayBuffer();
 
   statusEl.textContent = "Constructing Three.js WebGL geometries & physics actors...";
@@ -1041,7 +1062,7 @@ function buildAssembledScene(arrayBuffer) {
       phaseOffset: i * 1.05,
       phase: i < 2 ? "auger" : "track",
       flightIndex: i === 0 ? 1 : 5,
-      z: i === 0 ? 138.42 : 322.42,
+      z: i === 0 ? 138.42 + BASE_VAULT_RISER_Z : 322.42 + BASE_VAULT_RISER_Z,
       theta: 1580.0 - (i - 2) * 390.0,
       uLat: 0.0,
       vuLat: 0.0,
@@ -1087,14 +1108,14 @@ function buildHardwareOverlay() {
     return mesh;
   };
 
-  // 1. Step 1b: N20 Gear Motor in Trunk_Base (0, 0, 0.2..25.7) -> clamps into M5Stack A092 M1/M2 Screw Terminals
+  // 1. Step 1b: N20 Gear Motor in Trunk_Base lowered shroud pocket (0, 0, 27.2..52.7)
   addElectronicActor(
     new THREE.BoxGeometry(12.0, 10.0, 25.5),
     { color: 0x94a3b8, metalness: 0.7, roughness: 0.25 },
-    [0, 0, 12.95],
+    [0, 0, 39.95],
     {
       name: "hw_LA002_N20_Motor",
-      label: "12V 150rpm N20 Gear Motor (Option B drop-in on A092 M1/M2; or 6V LA002 with Option A 12V→6V Buck + H-Bridge)",
+      label: "12V 150rpm N20 Gear Motor (Lowered shroud pocket Z=27.2..53.4 mm — direct drive via Motor_Clutch_Driver)",
       subsystem: "trunk_base",
       step: 1,
       sub_delay: 0.70,
@@ -1104,14 +1125,14 @@ function buildHardwareOverlay() {
     }
   );
 
-  // 2. Step 2a: M5Stack Atomic H-Bridge Driver Base (A092 DRV8876) + ATOM Lite ESP32 (C008) in -Y Base Bay
+  // 2. Step 2a: Front-Accessible (-Y) M5Stack Atomic H-Bridge Driver Base (A092 DRV8876) + ATOM Lite ESP32 (C008)
   addElectronicActor(
-    new THREE.BoxGeometry(48.0, 24.0, 12.0),
+    new THREE.BoxGeometry(48.0, 9.4, 24.0),
     { color: 0x10b981, metalness: 0.45, roughness: 0.3 },
-    [0, -33.0, 11.5],
+    [0, -50.7, 14.9],
     {
       name: "hw_M5Stack_ESPHome_Controller",
-      label: "M5Stack Atomic H-Bridge Driver Base (A092 DRV8876 — Fed by 12V VIN/GND via 2A Fuse F1; powers C008 & M1/M2 Motor)",
+      label: "M5Stack Atomic H-Bridge Driver Base (A092 DRV8876 — Mounted horizontally in front -Y bay, backstopped by Bottom_Electronics_Lid rail)",
       subsystem: "trunk_base",
       step: 2,
       sub_delay: 0.0,
@@ -1121,14 +1142,14 @@ function buildHardwareOverlay() {
     }
   );
 
-  // 2b. M5Stack ATOM Lite ESP32 (C008, 24x24x10mm White Enclosure) snapped onto A092 + Dedicated Rear Bay Option
+  // 2b. M5Stack ATOM Lite ESP32 (C008, 24x9.6x24mm White Enclosure) facing front -Y button window!
   addElectronicActor(
-    new THREE.BoxGeometry(24.0, 24.0, 9.6),
+    new THREE.BoxGeometry(24.0, 9.6, 24.0),
     { color: 0xf8fafc, metalness: 0.15, roughness: 0.25 },
-    [-12.0, -33.0, 5.2],
+    [-12.0, -60.2, 14.9],
     {
       name: "hw_M5Stack_ATOM_Lite_C008",
-      label: "M5Stack ATOM Lite ESP32 (C008 — Powered internally from A092 12V→5V buck; Grove Port carries Yellow GPIO26 & White GPIO32 Data)",
+      label: "M5Stack ATOM Lite ESP32 (C008 — Front-accessible GPIO39 push-button & RGB LED visible through front -Y pedestal window!)",
       subsystem: "trunk_base",
       step: 2,
       sub_delay: 0.25,
@@ -1142,7 +1163,7 @@ function buildHardwareOverlay() {
   addElectronicActor(
     new THREE.BoxGeometry(10.5, 8.0, 5.5),
     { color: 0xfef08a, emissive: 0xeab308, emissiveIntensity: 0.45 },
-    [6.5, -33.0, 5.2],
+    [-29.5, -57.5, 14.9],
     {
       name: "hw_A096_Grove2Dupont_Hub",
       label: "M5Stack A096 Grove2Dupont Cable (Yellow=GPIO26 Track Data, White=GPIO32 Topper Data, Black=GND; Red=+5V CAPPED for rail isolation)",
@@ -1150,8 +1171,8 @@ function buildHardwareOverlay() {
       step: 2,
       sub_delay: 0.50,
       anim_dur: 0.65,
-      insert_offset: [18, -35, -42],
-      explode: [32, -80, -100],
+      insert_offset: [-24, -35, -42],
+      explode: [-45, -80, -100],
     }
   );
 
@@ -1229,10 +1250,10 @@ function buildHardwareOverlay() {
     }
   );
 
-  // 4. Step 8a: BTF-LIGHTING DC5V WS2812B Pebble Wire Starter Feed Pocket (10.0 x 16.0 mm) in track_seg_01 at theta = -70°
-  const pcbPt = closedLoopLedChannelPoint(-70.0, -10.2, 0.0);
-  const pcbPrev = closedLoopLedChannelPoint(-71.0, -10.2, 0.0);
-  const pcbNext = closedLoopLedChannelPoint(-69.0, -10.2, 0.0);
+  // 4. Step 8a: BTF-LIGHTING DC5V WS2812B Pebble Wire Starter Feed Pocket (10.0 x 16.0 mm) in track_seg_01 at theta = -35°
+  const pcbPt = closedLoopLedChannelPoint(-35.0, -10.2, 0.0);
+  const pcbPrev = closedLoopLedChannelPoint(-36.0, -10.2, 0.0);
+  const pcbNext = closedLoopLedChannelPoint(-34.0, -10.2, 0.0);
   const pcbGeom = new THREE.BoxGeometry(13.0, 8.5, 2.8);
   pcbGeom.rotateZ(Math.atan2(pcbNext.y - pcbPrev.y, pcbNext.x - pcbPrev.x));
   addElectronicActor(
@@ -1253,7 +1274,7 @@ function buildHardwareOverlay() {
 
   // 5. Step 8b: Full-Length BTF-LIGHTING DC5V WS2812B Pebble/Seed Pixel Flexible Wire (B0CCS11V7H, 50 LEDs) snapped into 8.0x3.6 mm Dovetail Channel
   const cobPts = [];
-  for (let deg = -70.0; deg <= 1702.0; deg += 2.0) {
+  for (let deg = -35.0; deg <= 1702.0; deg += 2.0) {
     cobPts.push(closedLoopLedChannelPoint(deg, -9.8, 15.0));
   }
   const cobCurve = new THREE.CatmullRomCurve3(cobPts);
@@ -1349,13 +1370,13 @@ function buildHardwareOverlay() {
     cobLights.push(cLight);
   });
 
-  // 7. Step 9a: 3-Pin JST-SM Extension Cable (B0CT827QQC) inside unobstructed 150° Trunk Conduit (10.6×8.5 mm, Z = 8..449 mm) -> M5Stack Grove GPIO32
+  // 7. Step 9a: 3-Pin JST-SM Extension Cable (B0CT827QQC) inside unobstructed 150° Trunk Conduit (10.6×8.5 mm, Z = 44..485 mm) -> M5Stack Grove GPIO32
   const cordGeom = new THREE.CylinderGeometry(1.6, 1.6, 441.0, 12);
   cordGeom.rotateX(Math.PI / 2);
   addElectronicActor(
     cordGeom,
     { color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45 },
-    [-26.4, 15.25, 228.5],
+    [-26.4, 15.25, 228.5 + BASE_VAULT_RISER_Z],
     {
       name: "hw_Topper_Rear_Cable",
       label: "3-Pin JST-SM Extension Cable (B0CT827QQC — Dropped into Unobstructed 150° Trunk Conduit from Topper Ring down to M5Stack Grove GPIO32)",
@@ -1368,7 +1389,7 @@ function buildHardwareOverlay() {
     }
   );
 
-  // 8. Step 9b: Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm OD / Ø32mm ID) seated on Trunk_Top at Z = 448.5 mm
+  // 8. Step 9b: Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm OD / Ø32mm ID) seated on Trunk_Top at Z = 484.5 mm
   const puckGeom = new THREE.TorusGeometry(19.25, 3.25, 16, 48);
   const puckVertCount = puckGeom.attributes.position.count;
   const puckColors = new Float32Array(puckVertCount * 3);
@@ -1387,10 +1408,10 @@ function buildHardwareOverlay() {
   const puckMesh = addElectronicActor(
     puckGeom,
     { color: 0xffffff, roughness: 0.2 },
-    [0, 0, 449.0],
+    [0, 0, 449.0 + BASE_VAULT_RISER_Z],
     {
       name: "hw_Topper_LED_Puck",
-      label: "Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm — Seats in Ø46.2mm Rim Recess of Trunk_Top at Z = 447.5 mm, 12 mm Above Marble Chute)",
+      label: "Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm — Seats in Ø46.2mm Rim Recess of Trunk_Top at Z = 483.5 mm, 12 mm Above Marble Chute)",
       subsystem: "topper",
       step: 9,
       sub_delay: 0.55,
@@ -1538,16 +1559,16 @@ const TRACK_PIECE_SPECS = [
     actorName: "asm_track_seg_01",
     chipLabel: "🟢 01 [Start]",
     chipClass: "special-first",
-    title: "Seg 01 — Bottom Return Ramp & Trunk Base Intake Port (FIRST PIECE)",
-    spanBadge: "θ = -90° → 120° | Z = 50.0 → 63.8 mm",
-    camPos: [-125, -210, 108],
-    camLook: [12, -35, 56],
+    title: "Seg 01 — Tangential +X Bottom Return Ramp & Trunk Base Intake Port (FIRST PIECE)",
+    spanBadge: "θ = -50° → 120° | Z = 84.7 → 124.8 mm",
+    camPos: [165, -205, 145],
+    camLook: [24, -28, 92],
     portRow: {
-      tag: "🟢 START PORT (-90°)",
-      html: "<strong>How Seg 01 Connects to Trunk Base (#1):</strong> From <code>θ = 0°</code> down to <code>-90°</code>, Seg 01 curves smoothly inward from <code>R = 145.0 mm</code> to <code>R = 42.0 mm</code> at the <code>-Y</code> front face of <code>trunk_base</code> with root-flare relief and a <code>56.2 mm²</code> Z=0 base pad, funneling marbles smoothly down to <code>Z = 54.5 mm</code> into the Archimedes auger flute!",
+      tag: "🟢 START PORT (Tangential +X, φ = 20°)",
+      html: "<strong>How Seg 01 Connects to Trunk Base (#1):</strong> From <code>θ = 14°</code> down to <code>-50°</code>, Seg 01 follows a C¹ cubic Hermite curve into a straight <code>6.5°</code> downhill tangential <code>+X</code> entry (<code>φ = 20°</code>) into <code>trunk_base</code>'s solid-walled vertical auger flute at <code>Z = 90.5 mm</code>, leaving the front <code>-Y</code> and left <code>-X</code> flute walls 100% unbroken for zero kick-out!",
     },
     downhillHtml:
-      "<strong>Bottom Intake Chute (<code>θ = -90°</code>):</strong> Drops vertically into <code>trunk_base</code>'s <code>-Y</code> bottom intake port. Houses the <code>10×16 mm</code> BTF-LIGHTING LED starter feed pocket at <code>θ = -70°</code>, <strong>Neptune (#8)</strong> at <code>-15°</code>, and Timing Gate <code>G5</code> at <code>15°</code>.",
+      "<strong>Tangential +X Bottom Intake Chute (<code>θ = -50°</code>):</strong> Drops vertically into <code>trunk_base</code>'s side-entry intake port. Houses the <code>10×16 mm</code> BTF-LIGHTING LED starter feed pocket at <code>θ = -35°</code>, <strong>Neptune (#8)</strong> at <code>-15°</code>, and Timing Gate <code>G5</code> at <code>15°</code>.",
     bracketHtml:
       "<strong>2× Tier 4 Cantilever Brackets (<code>#4</code>):</strong> Underside <code>Ø4.40 mm</code> socket holes snap onto the <strong><code>θ = 60°</code> (<code>Z = 50.6 mm</code>)</strong> split-tine bracket pegs AND the <strong><code>θ = 120°</code> (<code>Z = 63.8 mm</code>)</strong> seam bracket pegs.",
     uphillHtml:
@@ -1653,7 +1674,7 @@ function buildTrackJointVisualizer() {
   const arrowShaftGeom = new THREE.CylinderGeometry(0.85, 0.85, 14.0, 10);
   const arrowHeadGeom = new THREE.ConeGeometry(2.4, 5.5, 12);
 
-  // 1. Marker 0: START PORT — Seg 01 (-90° Inward Return Chute) <-> Trunk_Base -Y Intake Window
+  // 1. Marker 0: START PORT — Seg 01 (Tangential +X Return Chute, φ=20°) <-> Trunk_Base Side-Entry Intake
   const startPortGroup = new THREE.Group();
   const startRingMat = new THREE.MeshStandardMaterial({
     color: 0x10b981,
@@ -1663,15 +1684,16 @@ function buildTrackJointVisualizer() {
     metalness: 0.5,
   });
   const startRing = new THREE.Mesh(new THREE.TorusGeometry(13.8, 1.15, 14, 36), startRingMat);
-  startRing.position.set(0.0, -34.5, 56.2);
-  startRing.rotation.x = Math.PI / 2;
+  startRing.position.set(22.38, -25.65, RETURN_CHUTE_FLUTE_BALL_Z + 2.71);
+  startRing.rotation.y = Math.PI / 2;
+  startRing.rotation.z = -RETURN_CHUTE_PHI_RAD;
   startPortGroup.add(startRing);
 
-  // Curved Marble Intake Flow Path Arrow: (-90° chute at Y=-42.0, Z=56.8 -> Auger Flute at Y=-17.5, Z=54.5)
+  // Straight Tangential +X Marble Intake Flow Path Arrow along φ = 20° into (0, -17.5, 90.5)
   const intakeCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(18.0, -54.0, 58.5),
-    new THREE.Vector3(0.0, -42.0, 56.8),
-    new THREE.Vector3(0.0, -24.0, 55.0),
+    new THREE.Vector3(37.4, -31.1, RETURN_CHUTE_FLUTE_BALL_Z + 4.5),
+    new THREE.Vector3(22.4, -25.65, RETURN_CHUTE_FLUTE_BALL_Z + 2.7),
+    new THREE.Vector3(4.0, -19.0, RETURN_CHUTE_FLUTE_BALL_Z + 0.5),
   ]);
   const intakeTube = new THREE.Mesh(
     new THREE.TubeGeometry(intakeCurve, 20, 1.25, 10, false),
@@ -1680,12 +1702,12 @@ function buildTrackJointVisualizer() {
   startPortGroup.add(intakeTube);
 
   const intakeCone = new THREE.Mesh(new THREE.ConeGeometry(3.1, 7.0, 14), startRingMat);
-  intakeCone.position.set(0.0, -19.5, 54.6);
-  intakeCone.rotation.z = 0; // Points +Y into trunk_base auger flute!
+  intakeCone.position.set(2.0, -18.2, RETURN_CHUTE_FLUTE_BALL_Z + 0.2);
+  intakeCone.rotation.z = Math.PI / 2 - RETURN_CHUTE_PHI_RAD;
   startPortGroup.add(intakeCone);
 
   const startLabel =
-    "START PORT (θ = -90°, Z = 56.8 → 54.5 mm) — Seg 01's inward return chute (R = 34.25 mm) hugs Trunk_Base (R = 34.0 mm) with a 0.25 mm gap; bot_endcap_wall funnels marbles +Y into the Archimedes auger flute!";
+    "START PORT (Tangential +X, φ = 20°, Z = 93.2 → 90.5 mm) — Seg 01 feeds straight into Trunk_Base's side-entry chute while the solid front -Y and left -X flute walls trap marbles for 100% first-turn auger lift!";
   startPortGroup.traverse((c) => {
     c.userData = { label: startLabel, track_piece_idx: 0 };
   });
@@ -1697,7 +1719,7 @@ function buildTrackJointVisualizer() {
     segB: 1,
     group: startPortGroup,
     mat: startRingMat,
-    center: new THREE.Vector3(0, -34.5, 56.2),
+    center: new THREE.Vector3(22.38, -25.65, RETURN_CHUTE_FLUTE_BALL_Z + 2.71),
   });
 
   // 2. Markers 1..13: All 13 Track-to-Track 8.0° Stepped Half-Lap Joints (120°, 240°, ..., 1560°)
@@ -1776,7 +1798,7 @@ function buildTrackJointVisualizer() {
     });
   }
 
-  // 3. Marker 14: END PORT — Trunk_Top -Y Upper Discharge Spout (Z=435.5->431.8mm) <-> Seg 14 Catch Basin (1710°)
+  // 3. Marker 14: END PORT — Trunk_Top -Y Upper Discharge Spout (Z=471.5->467.8mm) <-> Seg 14 Catch Basin (1710°)
   const endPortGroup = new THREE.Group();
   const endRingMat = new THREE.MeshStandardMaterial({
     color: 0xf43f5e,
@@ -1786,15 +1808,15 @@ function buildTrackJointVisualizer() {
     metalness: 0.5,
   });
   const endRing = new THREE.Mesh(new THREE.TorusGeometry(14.2, 1.2, 14, 36), endRingMat);
-  endRing.position.set(0.0, -34.5, 433.2);
+  endRing.position.set(0.0, -34.5, 433.2 + BASE_VAULT_RISER_Z);
   endRing.rotation.x = Math.PI / 2;
   endPortGroup.add(endRing);
 
-  // Curved Marble Ejection Path Arrow: (Auger Top at Y=-17.5, Z=435.5 -> Seg 14 Catch Basin at Y=-42.5, Z=431.4 -> Rolling toward 1620°)
+  // Curved Marble Ejection Path Arrow: (Auger Top -> Seg 14 Catch Basin -> Rolling toward 1620°)
   const spoutCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.0, -17.5, 435.5),
-    new THREE.Vector3(0.0, -42.5, 431.4),
-    new THREE.Vector3(-22.0, -44.0, 428.0),
+    new THREE.Vector3(0.0, -17.5, 435.5 + BASE_VAULT_RISER_Z),
+    new THREE.Vector3(0.0, -42.5, 431.4 + BASE_VAULT_RISER_Z),
+    new THREE.Vector3(-22.0, -44.0, 428.0 + BASE_VAULT_RISER_Z),
   ]);
   const spoutTube = new THREE.Mesh(
     new THREE.TubeGeometry(spoutCurve, 20, 1.25, 10, false),
@@ -1803,12 +1825,12 @@ function buildTrackJointVisualizer() {
   endPortGroup.add(spoutTube);
 
   const spoutCone = new THREE.Mesh(new THREE.ConeGeometry(3.1, 7.0, 14), endRingMat);
-  spoutCone.position.set(-25.5, -43.5, 427.2);
+  spoutCone.position.set(-25.5, -43.5, 427.2 + BASE_VAULT_RISER_Z);
   spoutCone.rotation.z = Math.PI / 2.2;
   endPortGroup.add(spoutCone);
 
   const endLabel =
-    "END PORT (θ = 1710° / -90°, Z = 435.5 → 431.4 mm) — Seg 14's enclosed upper catch basin (R = 34.25 mm) & top_endcap_wall bumper hug Trunk_Top (R = 34.0 mm) right under the -Y Upper Discharge Spout to catch every ejected marble!";
+    "END PORT (θ = 1710° / -90°, Z = 471.5 → 467.4 mm) — Seg 14's enclosed upper catch basin (R = 34.25 mm) & top_endcap_wall bumper hug Trunk_Top (R = 34.0 mm) right under the -Y Upper Discharge Spout to catch every ejected marble!";
   endPortGroup.traverse((c) => {
     c.userData = { label: endLabel, track_piece_idx: 14 };
   });
@@ -1820,7 +1842,7 @@ function buildTrackJointVisualizer() {
     segB: 15,
     group: endPortGroup,
     mat: endRingMat,
-    center: new THREE.Vector3(0, -34.5, 433.2),
+    center: new THREE.Vector3(0, -34.5, 433.2 + BASE_VAULT_RISER_Z),
   });
 }
 
@@ -2651,26 +2673,28 @@ function updateSimulation(dt) {
     m.group.visible = state.mode !== "plates" && subsystemVisibility.marbles !== false;
     m.isQueued = false;
 
+    const zBladeBase = 42.72 + BASE_VAULT_RISER_Z; // 78.72 mm
+    const zDischarge = 435.5 + BASE_VAULT_RISER_Z; // 471.50 mm
+
     if (m.phase === "auger") {
       augerCount++;
       if (typeof m.flightIndex !== "number") {
-        m.flightIndex = Math.round((m.z - 15.2 - 42.72) / 46.0 - uPhase);
+        m.flightIndex = Math.round((m.z - 15.2 - zBladeBase) / 46.0 - uPhase);
       }
-      const zBlade = 42.72 + 46.0 * (m.flightIndex + uPhase);
-      // Marble rests on the Z = 52.8 mm intake floor until the rising auger flight contacts it from below
-      m.z = Math.max(52.8, zBlade + 15.2);
-      m.speedMmS = state.powerOn && zBlade + 15.2 > 52.8 ? (state.augerRpm / 60.0) * 46.0 : 0.0;
+      const zBlade = zBladeBase + 46.0 * (m.flightIndex + uPhase);
+      // Marble rests on the solid Z = 90.5 mm ball-center flute floor until the rising flight lifts it
+      m.z = Math.max(RETURN_CHUTE_FLUTE_BALL_Z, zBlade + 15.2);
+      m.speedMmS = state.powerOn && zBlade + 15.2 > RETURN_CHUTE_FLUTE_BALL_Z ? (state.augerRpm / 60.0) * 46.0 : 0.0;
       m.bankDeg = 0.0;
       m.marginMm = 11.4;
       // Guided vertically inside the Ø 26.6 mm anti-rotation flute at (X = 0.0, Y = -17.5 mm)
       m.group.position.set(0.0, -17.5, m.z);
-      if (state.powerOn && zBlade + 15.2 > 54.5) {
+      if (state.powerOn && zBlade + 15.2 > RETURN_CHUTE_FLUTE_BALL_Z) {
         m.outerMesh.rotation.x = -(m.z / 12.5);
       }
 
-      // Discharge through Trunk_Top's sloped -Y upper exit spout at Z = 435.5 mm
-      // (completely BELOW the Z = 450.0..468.5 mm Bambu Lab LED Lamp Kit 001 Puck!)
-      if (m.z >= 435.5) {
+      // Discharge through Trunk_Top's sloped -Y upper exit spout at Z = 471.5 mm
+      if (m.z >= zDischarge) {
         m.phase = "chute";
         m.chuteU = 0.0;
         m.speedMmS = 115.0;
@@ -2690,8 +2714,8 @@ function updateSimulation(dt) {
         m.speedMmS = 40.0;
       }
       const u = m.chuteU;
-      const startPt = new THREE.Vector3(0.0, -17.5, 435.5);
-      const endPt = closedLoopMarblePoint(1710.0, 0.0); // (0.0, -42.5, 431.8) — strictly downhill along -Y into enclosed catch basin!
+      const startPt = new THREE.Vector3(0.0, -17.5, zDischarge);
+      const endPt = closedLoopMarblePoint(1710.0, 0.0);
       m.group.position.lerpVectors(startPt, endPt, u);
       if (m.chuteU < maxU) {
         m.outerMesh.rotation.x += (m.speedMmS * physDt) / 12.5;
@@ -2706,18 +2730,18 @@ function updateSimulation(dt) {
       }
     } else if (m.phase === "intake_entry") {
       augerCount++;
-      // Accelerate along sloped +Y bottom intake ramp (L = 24.63 mm, ΔZ = -2.5 mm, sin α = 0.1015, 8.73° chute)
-      const aIntake = (9806.65 * (0.1015 - preset.muR * 0.9948)) / preset.kappa;
+      // Accelerate along straight 6.5° downhill tangential +X intake chute (L = 23.97 mm, ΔZ = -2.71 mm, sin α = 0.1132)
+      const aIntake = (9806.65 * (0.1132 - preset.muR * 0.9936)) / preset.kappa;
       m.speedMmS = Math.min(420.0, Math.max(125.0, (m.speedMmS || 185.0) + aIntake * physDt));
-      m.intakeU = (m.intakeU || 0.0) + (m.speedMmS * physDt) / 24.63;
+      m.intakeU = (m.intakeU || 0.0) + (m.speedMmS * physDt) / 23.97;
       const u = Math.min(1.0, m.intakeU);
-      const startPt = closedLoopMarblePoint(-90.0, 0.0); // (0.0, -42.0, 55.3)
-      const endPt = new THREE.Vector3(0.0, -17.5, 52.8); // Strictly downhill (-2.50 mm) along +Y into flute!
+      const startPt = closedLoopMarblePoint(RETURN_CHUTE_END_DEG, 0.0);
+      const endPt = new THREE.Vector3(0.0, -17.5, RETURN_CHUTE_FLUTE_BALL_Z);
       m.group.position.lerpVectors(startPt, endPt, u);
-      m.outerMesh.rotation.x += (m.speedMmS * physDt) / 12.5;
+      m.outerMesh.rotation.z += (m.speedMmS * physDt) / 12.5;
       if (m.intakeU >= 1.0) {
         m.phase = "auger";
-        m.z = 52.8;
+        m.z = RETURN_CHUTE_FLUTE_BALL_Z;
         m.speedMmS = 0.0;
       }
     }
@@ -2731,7 +2755,7 @@ function updateSimulation(dt) {
   let intakePocketOccupied = dynamicMarbles.some(
     (other) =>
       other.phase === "intake_entry" ||
-      (other.phase === "auger" && other.z < 81.5)
+      (other.phase === "auger" && other.z < RETURN_CHUTE_FLUTE_BALL_Z + 28.0)
   );
 
   const intakeEntryMarble = dynamicMarbles.find((other) => other.phase === "intake_entry");
@@ -2814,19 +2838,19 @@ function updateSimulation(dt) {
     }
 
     let nextTheta = m.theta;
-    let minAllowedTheta = -90.0;
+    let minAllowedTheta = RETURN_CHUTE_END_DEG;
     if (idx === 0) {
       if (intakeEntryMarble) {
         const leadPos = intakeEntryMarble.group.position;
-        let testTheta = Math.max(-90.0, nextTheta);
+        let testTheta = Math.max(RETURN_CHUTE_END_DEG, nextTheta);
         while (testTheta < prevTheta + 2.0) {
           const pTest = closedLoopMarblePoint(testTheta, uLat);
           if (pTest.distanceTo(leadPos) >= 25.05) break;
           testTheta += 0.6;
         }
-        minAllowedTheta = Math.max(-90.0, testTheta);
+        minAllowedTheta = Math.max(RETURN_CHUTE_END_DEG, testTheta);
       } else if (intakePocketOccupied) {
-        minAllowedTheta = -82.0;
+        minAllowedTheta = RETURN_CHUTE_END_DEG + 8.0;
       }
     } else {
       const leader = trackMarbles[idx - 1];
@@ -2840,7 +2864,7 @@ function updateSimulation(dt) {
       minAllowedTheta = testTheta;
     }
 
-    if (idx === 0 && nextTheta <= -90.0 && !intakePocketOccupied) {
+    if (idx === 0 && nextTheta <= RETURN_CHUTE_END_DEG && !intakePocketOccupied) {
       m.phase = "intake_entry";
       m.intakeU = 0.0;
       m.speedMmS = Math.min(360.0, Math.max(120.0, v * 0.55));
@@ -2852,7 +2876,8 @@ function updateSimulation(dt) {
       const loopEl = document.getElementById("stat-loop-count");
       if (loopEl) loopEl.textContent = String(state.loopCount);
 
-      let targetFlight = Math.floor((52.8 - 15.2 - 42.72) / 46.0 - uPhase);
+      const zBladeBase = 42.72 + BASE_VAULT_RISER_Z;
+      let targetFlight = Math.floor((RETURN_CHUTE_FLUTE_BALL_Z - 15.2 - zBladeBase) / 46.0 - uPhase);
       while (
         dynamicMarbles.some(
           (other) =>
@@ -2864,7 +2889,7 @@ function updateSimulation(dt) {
         targetFlight -= 1;
       }
       m.flightIndex = targetFlight;
-      const pEnd = closedLoopMarblePoint(-90.0, 0.0);
+      const pEnd = closedLoopMarblePoint(RETURN_CHUTE_END_DEG, 0.0);
       m.group.position.copy(pEnd);
     } else {
       if (nextTheta < minAllowedTheta) {

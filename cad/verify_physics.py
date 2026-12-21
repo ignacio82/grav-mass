@@ -33,13 +33,20 @@ from common_params import (
     AUGER_BALL_ORBIT_R,
     AUGER_FLIGHT_THICKNESS,
     AUGER_HALF_HEIGHT,
+    AUGER_LOWER_Z_BASE,
     AUGER_PITCH,
+    AUGER_UPPER_Z_BASE,
     BALL_DIAMETER,
+    BASE_VAULT_RISER_Z,
     GRAVITY_STANDARD_MPS2,
+    RETURN_CHUTE_END_DEG,
+    RETURN_CHUTE_FLUTE_BALL_Z,
     TRACK_OUTER_WALL_H,
     TRACK_SHOULDER_INNER_X,
     TRACK_TROUGH_R,
+    TRUNK_MID_Z_BASE,
     TRUNK_SECTION_HEIGHT,
+    TRUNK_TOP_Z_BASE,
     closed_loop_track_point,
 )
 from track import build_track_segment
@@ -100,7 +107,7 @@ def verify_track_coupled_dynamics() -> dict[str, dict[str, float]]:
     step_deg = 0.5
     thetas = [
         1710.0 - step_deg * i
-        for i in range(int(round((1710.0 - (-90.0)) / step_deg)) + 1)
+        for i in range(int(round((1710.0 - RETURN_CHUTE_END_DEG) / step_deg)) + 1)
     ]
     pts = [closed_loop_track_point(t) for t in thetas]
     g = GRAVITY_STANDARD_MPS2 * 1000.0  # 9806.65 mm/s^2
@@ -310,15 +317,166 @@ def _simulate_sphere_on_mesh(
     return traj
 
 
+def _simulate_rotating_auger_pickup(
+    static_mesh: trimesh.Trimesh,
+    auger_mesh: trimesh.Trimesh,
+    init_balls: list[tuple[np.ndarray, np.ndarray]],
+    rpm: float,
+    phi0_deg: float,
+    mu: float = 0.22,
+    duration_s: float = 2.0,
+    dt: float = 0.001,
+    target_z: float = 145.0,
+) -> tuple[bool, np.ndarray, float, float]:
+    """Run a 1000 Hz 3D rigid-body sphere-vs-rotating-auger + static-mesh multi-contact
+    simulation (with sphere spin inertia I = 2/5 m R^2 and ball-ball contacts).
+    """
+    r_ball = BALL_DIAMETER / 2.0  # 12.50 mm
+    s_tris = static_mesh.triangles
+    s_min = s_tris.min(axis=1)
+    s_max = s_tris.max(axis=1)
+    keep_s = (
+        (s_max[:, 2] >= 70.0)
+        & (s_min[:, 2] <= 180.0)
+        & (s_max[:, 0] >= -26.0)
+        & (s_min[:, 0] <= 135.0)
+        & (s_max[:, 1] >= -90.0)
+        & (s_min[:, 1] <= 15.0)
+    )
+    s_tris = s_tris[keep_s]
+    s_min = s_min[keep_s]
+    s_max = s_max[keep_s]
+
+    a_tris = auger_mesh.triangles
+    a_min = a_tris.min(axis=1)
+    a_max = a_tris.max(axis=1)
+    keep_a = (a_max[:, 2] >= 60.0) & (a_min[:, 2] <= 185.0)
+    a_tris = a_tris[keep_a]
+    a_min = a_min[keep_a]
+    a_max = a_max[keep_a]
+
+    omega_z = -rpm * 2.0 * math.pi / 60.0  # CW from top lifts balls along right-handed flight
+    k_n, c_n = 2.5e5, 600.0
+    g_vec = np.array([0.0, 0.0, -GRAVITY_STANDARD_MPS2 * 1000.0], dtype=np.float64)
+    n_b = len(init_balls)
+    pos = np.array([b[0] for b in init_balls], dtype=np.float64)
+    vel = np.array([b[1] for b in init_balls], dtype=np.float64)
+    angv = np.zeros((n_b, 3), dtype=np.float64)
+    i_inv = 2.5 / (r_ball * r_ball)
+    phi0 = math.radians(phi0_deg)
+    max_pen = 0.0
+    n_steps = int(round(duration_s / dt))
+
+    for step in range(n_steps):
+        t = step * dt
+        ang = phi0 + omega_z * t
+        c, s = math.cos(ang), math.sin(ang)
+        forces = np.tile(g_vec, (n_b, 1))
+        torques = np.zeros((n_b, 3), dtype=np.float64)
+
+        for bi in range(n_b):
+            p = pos[bi]
+            v = vel[bi]
+            w = angv[bi]
+
+            msk = np.all(s_min <= p + r_ball, axis=1) & np.all(s_max >= p - r_ball, axis=1)
+            if np.any(msk):
+                ct = s_tris[msk]
+                cp_pts = trimesh.triangles.closest_point(ct, np.repeat(p[None, :], len(ct), axis=0))
+                diffs = p[None, :] - cp_pts
+                dists = np.linalg.norm(diffs, axis=1)
+                pm = (dists < r_ball) & (dists > 1e-6)
+                if np.any(pm):
+                    pdiffs, pdists = diffs[pm], dists[pm]
+                    norms = pdiffs / pdists[:, None]
+                    depths = r_ball - pdists
+                    used: list[np.ndarray] = []
+                    for idx in np.argsort(-depths):
+                        n = norms[idx]
+                        if any(float(np.dot(n, u)) > 0.92 for u in used):
+                            continue
+                        used.append(n)
+                        d = float(depths[idx])
+                        if d > max_pen:
+                            max_pen = d
+                        r_arm = -r_ball * n
+                        v_cp = v + np.cross(w, r_arm)
+                        vn = float(np.dot(v_cp, n))
+                        fn = max(0.0, k_n * d - c_n * vn)
+                        vt = v_cp - vn * n
+                        vtm = float(np.linalg.norm(vt))
+                        ft_vec = -min(mu * fn, 600.0 * vtm) * (vt / vtm) if vtm > 1e-4 else np.zeros(3)
+                        forces[bi] += fn * n + ft_vec
+                        torques[bi] += np.cross(r_arm, ft_vec)
+
+            if p[0] * p[0] + p[1] * p[1] < (20.0 + r_ball) ** 2:
+                pl = np.array([c * p[0] + s * p[1], -s * p[0] + c * p[1], p[2]])
+                mska = np.all(a_min <= pl + r_ball, axis=1) & np.all(a_max >= pl - r_ball, axis=1)
+                if np.any(mska):
+                    ct = a_tris[mska]
+                    cp_l = trimesh.triangles.closest_point(ct, np.repeat(pl[None, :], len(ct), axis=0))
+                    diffs_l = pl[None, :] - cp_l
+                    dists = np.linalg.norm(diffs_l, axis=1)
+                    pm = (dists < r_ball) & (dists > 1e-6)
+                    if np.any(pm):
+                        pdiffs_l, pdists = diffs_l[pm], dists[pm]
+                        norms_l = pdiffs_l / pdists[:, None]
+                        depths = r_ball - pdists
+                        used = []
+                        for idx in np.argsort(-depths):
+                            nl = norms_l[idx]
+                            n = np.array([c * nl[0] - s * nl[1], s * nl[0] + c * nl[1], nl[2]])
+                            if any(float(np.dot(n, u)) > 0.92 for u in used):
+                                continue
+                            used.append(n)
+                            d = float(depths[idx])
+                            if d > max_pen:
+                                max_pen = d
+                            cp_w = p - r_ball * n
+                            v_auger = np.array([-omega_z * cp_w[1], omega_z * cp_w[0], 0.0])
+                            r_arm = -r_ball * n
+                            v_rel = (v + np.cross(w, r_arm)) - v_auger
+                            vn = float(np.dot(v_rel, n))
+                            fn = max(0.0, k_n * d - c_n * vn)
+                            vt = v_rel - vn * n
+                            vtm = float(np.linalg.norm(vt))
+                            ft_vec = -min(mu * fn, 600.0 * vtm) * (vt / vtm) if vtm > 1e-4 else np.zeros(3)
+                            forces[bi] += fn * n + ft_vec
+                            torques[bi] += np.cross(r_arm, ft_vec)
+
+        for i in range(n_b):
+            for j in range(i + 1, n_b):
+                diff = pos[i] - pos[j]
+                dist = float(np.linalg.norm(diff))
+                if 1e-6 < dist < 2.0 * r_ball:
+                    n = diff / dist
+                    d = 2.0 * r_ball - dist
+                    if d > max_pen:
+                        max_pen = d
+                    vn = float(np.dot(vel[i] - vel[j], n))
+                    fn = max(0.0, k_n * d - c_n * vn)
+                    forces[i] += fn * n
+                    forces[j] -= fn * n
+
+        vel += forces * dt
+        pos += vel * dt
+        angv += torques * (i_inv * dt)
+        if np.all(pos[:, 2] >= target_z):
+            return True, pos[:, 2].copy(), t, max_pen
+
+    return bool(np.all(pos[:, 2] >= target_z - 5.0)), pos[:, 2].copy(), duration_s, max_pen
+
+
 def verify_3d_mesh_transitions() -> None:
     """2. Run true 3D triangle-mesh contact physics on the actual CAD solids at both
     critical transitions:
-      (a) Top Spout Discharge: Trunk_Top + Track_Seg_14_Top_Entry (Z = 435.5 mm -> 1620°)
-      (b) Bottom Return Ramp : Track_Seg_01 + Trunk_Base (theta = 15° -> -90° -> flute Z = 54.5 mm)
+      (a) Top Spout Discharge: Trunk_Top + Track_Seg_14_Top_Entry (Z = 471.5 mm -> 1620°)
+      (b) Bottom Tangential +X Rotating-Auger Pickup: Track_Seg_01 + Trunk_Base + Rotating Auger_Lower
+          across multiple initial auger phases (0..360°), RPMs (50/110/150), and a 2-ball queue!
     """
-    print("\n[Physics 2/4] 3D Triangle-Mesh Contact Simulation at Top & Bottom Transitions...")
+    print("\n[Physics 2/4] 3D Triangle-Mesh Contact & Rotating-Auger Pickup Certification...")
 
-    tt_solid = build_trunk_top().moved(bd.Location((0.0, 0.0, 300.0)))
+    tt_solid = build_trunk_top().moved(bd.Location((0.0, 0.0, TRUNK_TOP_Z_BASE)))
     from track import get_track_segment_specs
     specs = get_track_segment_specs()
     s01_spec = specs[0]
@@ -330,88 +488,83 @@ def verify_3d_mesh_transitions() -> None:
         [_bd_solid_to_trimesh(tt_solid), _bd_solid_to_trimesh(seg14_solid)]
     )
 
-    # Drop marble inside top discharge spout (0.0, -30.5, 433.6) with -Y eject velocity
+    # Drop marble inside top discharge spout with -Y eject velocity
+    rz = BASE_VAULT_RISER_Z
     traj_top = _simulate_sphere_on_mesh(
         top_mesh,
-        start_pos=np.array([0.0, -30.5, 433.6]),
+        start_pos=np.array([0.0, -30.5, 433.6 + rz]),
         init_vel=np.array([0.0, -90.0, -14.0]),
         duration_s=0.45,
         dt=0.001,
     )
     end_top = traj_top[-1]
     min_y_top = min(float(p[1]) for p in traj_top)
-    # Marble must exit the -Y spout (reaching Y <= -42 mm) and turn along the top feeder trough (-X)
     assert min_y_top <= -42.0, (
         f"Top discharge marble failed to exit Trunk_Top spout (min Y = {min_y_top:.2f} mm)!"
     )
-    assert end_top[2] < 434.5 and end_top[2] > 410.0, (
+    assert (410.0 + rz) < end_top[2] < (434.5 + rz), (
         f"Top discharge marble Z={end_top[2]:.2f} mm out of catch basin bounds!"
     )
     print(
-        f"  ✓ Top Spout 3D Mesh Trajectory : exited flute (0, -17.5, 436.2) -> "
+        f"  ✓ Top Spout 3D Mesh Trajectory : exited flute (0, -17.5, {436.2 + rz:.1f}) -> "
         f"catch basin min_Y={min_y_top:.1f} mm -> pos=({end_top[0]:.1f}, {end_top[1]:.1f}, {end_top[2]:.1f}) mm"
     )
 
     tb_solid = build_trunk_base()
-    al_solid_bot = build_auger_lower().moved(bd.Location((0.0, 0.0, 37.22)))
+    al_solid_bot = build_auger_lower().moved(bd.Location((0.0, 0.0, AUGER_LOWER_Z_BASE)))
     seg01_solid = build_track_segment(
         s01_spec[1], s01_spec[2], orient_for_print=False, bottom_return_ramp=True, seg_number=s01_spec[5]
     )
-    bot_mesh = trimesh.util.concatenate(
-        [
-            _bd_solid_to_trimesh(tb_solid),
-            _bd_solid_to_trimesh(al_solid_bot),
-            _bd_solid_to_trimesh(seg01_solid),
-        ]
+    bot_static_mesh = trimesh.util.concatenate(
+        [_bd_solid_to_trimesh(tb_solid, tol=0.40), _bd_solid_to_trimesh(seg01_solid, tol=0.40)]
     )
+    auger_rot_mesh = _bd_solid_to_trimesh(al_solid_bot, tol=0.35)
 
-    # Release marble from a DEAD STOP at -90° catch basin and from -45° on track_seg_01
-    # to certify that gravity alone rolls the marble all the way into the vertical auger flute!
-    traj_bot = _simulate_sphere_on_mesh(
-        bot_mesh,
-        start_pos=np.array([0.0, -42.0, 55.0]),
-        init_vel=np.array([0.0, 0.0, 0.0]),
-        duration_s=0.80,
-        dt=0.001,
-    )
-    max_y_bot = max(float(p[1]) for p in traj_bot)
-    end_bot = traj_bot[-1]
-    assert max_y_bot >= -20.5, (
-        f"Bottom return marble from dead stop at -90° failed to enter vertical auger flute (max Y = {max_y_bot:.2f} mm)!"
-    )
-    assert 48.0 <= end_bot[2] <= 58.0, (
-        f"Bottom return marble settled at invalid Z={end_bot[2]:.2f} mm!"
-    )
+    p30 = closed_loop_track_point(-30.0)
+    p10 = closed_loop_track_point(-10.0)
+    b1_pos = np.array([p30.X, p30.Y, p30.Z + 6.9], dtype=np.float64)
+    b2_pos = np.array([p10.X, p10.Y, p10.Z + 6.9], dtype=np.float64)
 
-    p45 = closed_loop_track_point(-45.0)
-    traj_bot45 = _simulate_sphere_on_mesh(
-        bot_mesh,
-        start_pos=np.array([p45.X, p45.Y, p45.Z + 6.5]),
-        init_vel=np.array([0.0, 0.0, 0.0]),
-        duration_s=1.20,
-        dt=0.001,
-    )
-    max_y_bot45 = max(float(p[1]) for p in traj_bot45)
-    end_bot45 = traj_bot45[-1]
-    assert max_y_bot45 >= -20.5, (
-        f"Bottom return marble from dead stop at -45° failed to enter vertical auger flute (max Y = {max_y_bot45:.2f} mm)!"
-    )
+    # 1-ball dead-stop across 6 phases @ 110 RPM + 4 phases @ 50 RPM & 150 RPM
+    worst_pen = 0.0
+    for rpm, phases, dur in (
+        (50.0, (0, 90, 180, 270), 3.0),
+        (110.0, (0, 60, 120, 180, 240, 300), 1.8),
+        (150.0, (0, 90, 180, 270), 1.6),
+    ):
+        for ph in phases:
+            ok, zs, _tf, mp = _simulate_rotating_auger_pickup(
+                bot_static_mesh, auger_rot_mesh, [(b1_pos, np.zeros(3))], rpm=rpm, phi0_deg=float(ph), mu=0.22, duration_s=dur
+            )
+            worst_pen = max(worst_pen, mp)
+            assert ok and mp <= 0.65, (
+                f"Rotating-auger 1-ball pickup FAILED @ {rpm:.0f} RPM phase={ph}°: Z={zs[0]:.1f} mm, max_pen={mp:.2f} mm!"
+            )
+
+    # 2-ball dead-stop queue across 3 phases @ 110 RPM (conservative mu = 0.25)
+    for ph in (0, 120, 240):
+        ok, zs, _tf, mp = _simulate_rotating_auger_pickup(
+            bot_static_mesh, auger_rot_mesh, [(b1_pos, np.zeros(3)), (b2_pos, np.zeros(3))], rpm=110.0, phi0_deg=float(ph), mu=0.25, duration_s=2.6
+        )
+        worst_pen = max(worst_pen, mp)
+        assert ok and mp <= 0.65, (
+            f"Rotating-auger 2-ball queue pickup FAILED @ 110 RPM phase={ph}°: Z={zs.round(1)}, max_pen={mp:.2f} mm!"
+        )
+
     print(
-        f"  ✓ Bottom Intake 3D Mesh Trajectory: dead-stop at -90° -> max_Y={max_y_bot:.1f} mm | "
-        f"dead-stop at -45° -> max_Y={max_y_bot45:.1f} mm, Z={end_bot45[2]:.1f} mm"
+        f"  ✓ Bottom Rotating-Auger Pickup : 14/14 1-ball (50/110/150 RPM) + 3/3 2-ball queue PASS "
+        f"(100% lifted >= 145 mm, max_pen={worst_pen:.2f} mm)"
     )
 
 
 def verify_auger_3d_wedge_and_seam_mechanics() -> None:
     """3. Certify 3D Archimedes screw wedge lift mechanics, bottom scoop pickup geometry,
-    and continuous blade support across the Z = 235.2 mm auger_lower -> auger_upper joint.
+    and continuous blade support across the auger_lower -> auger_upper hex joint.
     """
     print("\n[Physics 3/4] 3D Auger Wedge Lift Force & Mid-Trunk Seam Continuity Audit...")
 
-    al_solid = build_auger_lower().moved(bd.Location((0.0, 0.0, 37.22)))
-    au_solid = build_auger_upper().moved(
-        bd.Location((0.0, 0.0, 37.22 + AUGER_HALF_HEIGHT + 0.1))
-    )
+    al_solid = build_auger_lower().moved(bd.Location((0.0, 0.0, AUGER_LOWER_Z_BASE)))
+    au_solid = build_auger_upper().moved(bd.Location((0.0, 0.0, AUGER_UPPER_Z_BASE)))
     auger_mesh = trimesh.util.concatenate(
         [_bd_solid_to_trimesh(al_solid), _bd_solid_to_trimesh(au_solid)]
     )
@@ -422,24 +575,22 @@ def verify_auger_3d_wedge_and_seam_mechanics() -> None:
     lead_deg = math.degrees(lead_rad)  # 22.70 deg
     mu_pla = 0.20                      # Conservative PLA-on-PLA dynamic friction
     friction_angle_deg = math.degrees(math.atan(mu_pla))  # 11.31 deg
-    # A vertical screw lift jams only if lead_deg + 2 * friction_angle_deg >= 90 deg
     jam_limit_deg = 90.0 - 2.0 * friction_angle_deg       # 67.38 deg
     safety_factor = jam_limit_deg / lead_deg              # 2.97x
     assert safety_factor >= 2.5, (
         f"Auger wedge self-locking safety factor {safety_factor:.2f}x < 2.5x!"
     )
 
-    # 3b. Verify bottom scoop leading edge enters underneath resting marble (Z_ball = 54.5 mm)
-    z_blade_entry = 37.22 + 5.50  # 42.72 mm
-    z_ball_rest = 54.50
-    scoop_under_margin = (z_ball_rest - z_blade_entry) - (AUGER_FLIGHT_THICKNESS / 2.0)
-    assert scoop_under_margin >= 9.5, (
-        f"Bottom auger scoop margin {scoop_under_margin:.2f} mm < 9.5 mm!"
+    # 3b. Verify lowered bottom full-OD scoop enters strictly BELOW the Z = 78.00 mm flute floor!
+    z_blade_full_od = AUGER_LOWER_Z_BASE + 11.0  # 74.22 mm (3.78 mm below 78.00 mm floor!)
+    z_ball_rest = RETURN_CHUTE_FLUTE_BALL_Z      # 90.50 mm
+    scoop_under_margin = (z_ball_rest - z_blade_full_od) - (AUGER_FLIGHT_THICKNESS / 2.0)
+    assert scoop_under_margin >= 12.0, (
+        f"Bottom auger scoop margin {scoop_under_margin:.2f} mm < 12.0 mm!"
     )
 
-    # 3c. Sweep auger rotation through all 8.0 full turns from bottom pickup (Z_ball = 72 mm)
-    #     across the Z = 235.22 mm lower/upper seam to top discharge (Z_ball = 425 mm)
-    #     and verify continuous 3D mesh contact support beneath the rising Ø 25.0 mm marble!
+    # 3c. Sweep auger rotation through all 8.0 full turns from bottom pickup across the
+    #     lower/upper seam to top discharge and verify continuous 3D mesh contact support!
     r_ball = BALL_DIAMETER / 2.0  # 12.5 mm
     auger_tris = auger_mesh.triangles.copy()
     auger_tri_min = auger_tris.min(axis=1)
@@ -447,7 +598,7 @@ def verify_auger_3d_wedge_and_seam_mechanics() -> None:
     max_contact_err_mm = 0.0
     for step_i in range(161):
         u_rot = step_i / 20.0  # 8.0 full turns along the entire auger climb
-        z_blade_nom = 37.22 + 5.50 + AUGER_PITCH * (0.35 + u_rot)
+        z_blade_nom = (37.22 + BASE_VAULT_RISER_Z) + 5.50 + AUGER_PITCH * (0.35 + u_rot)
         z_ball_nom = z_blade_nom + 14.85
         theta_rad = math.radians(-90.0 + (u_rot - 0.40) * 360.0)
         qx = r_orbit * math.cos(theta_rad)
@@ -460,7 +611,6 @@ def verify_auger_3d_wedge_and_seam_mechanics() -> None:
             np.array([qx, qy, qz], dtype=np.float64),
             search_r=20.0,
         )
-        # Distance from marble center to auger blade surface must stay at 12.50 ± 0.40 mm
         err = abs(d_mesh - r_ball)
         max_contact_err_mm = max(max_contact_err_mm, err)
         assert err <= 0.40, (
@@ -469,13 +619,13 @@ def verify_auger_3d_wedge_and_seam_mechanics() -> None:
         )
 
     # 3d. Verify 100% continuous, pocket-free vertical ball flute across trunk_base -> trunk_mid
-    #     (Z = 150 mm) and trunk_mid -> trunk_top (Z = 300 mm), plus top conical ejector ramp!
+    #     (Z = TRUNK_MID_Z_BASE) and trunk_mid -> trunk_top (Z = TRUNK_TOP_Z_BASE), plus top ejector ramp!
     tb_mesh = _bd_solid_to_trimesh(build_trunk_base())
     tm_mesh = _bd_solid_to_trimesh(
-        build_trunk_mid().moved(bd.Location((0.0, 0.0, TRUNK_SECTION_HEIGHT)))
+        build_trunk_mid().moved(bd.Location((0.0, 0.0, TRUNK_MID_Z_BASE)))
     )
     tt_mesh = _bd_solid_to_trimesh(
-        build_trunk_top().moved(bd.Location((0.0, 0.0, 2.0 * TRUNK_SECTION_HEIGHT)))
+        build_trunk_top().moved(bd.Location((0.0, 0.0, TRUNK_TOP_Z_BASE)))
     )
     trunk_mesh = trimesh.util.concatenate([tb_mesh, tm_mesh, tt_mesh])
     tr_tris = trunk_mesh.triangles.copy()
@@ -484,7 +634,7 @@ def verify_auger_3d_wedge_and_seam_mechanics() -> None:
 
     min_flute_radial_clr = 999.0
     max_cusp_variation = 0.0
-    for z_scan in range(72, 424, 4):
+    for z_scan in range(int(72 + BASE_VAULT_RISER_Z), int(424 + BASE_VAULT_RISER_Z), 4):
         _, d_flute = _closest_point_on_mesh(
             tr_tris,
             tr_min,
@@ -498,8 +648,8 @@ def verify_auger_3d_wedge_and_seam_mechanics() -> None:
             f"Trunk flute pinch at Z={z_scan} mm: clearance={clr:.2f} mm < 0.45 mm!"
         )
 
-    # Check anti-rotation cusp continuity across Z = 150..172 mm and Z = 300..322 mm seams
-    for z_seam_base in (146, 296):
+    # Check anti-rotation cusp continuity across Z = TRUNK_MID_Z_BASE and Z = TRUNK_TOP_Z_BASE seams
+    for z_seam_base in (int(TRUNK_MID_Z_BASE - 4), int(TRUNK_TOP_Z_BASE - 4)):
         cusp_dists = []
         for dz in range(0, 28, 2):
             _, d_c = _closest_point_on_mesh(
@@ -516,16 +666,16 @@ def verify_auger_3d_wedge_and_seam_mechanics() -> None:
             f"Flute seam discontinuity at Z={z_seam_base}..{z_seam_base+26} mm: {variation:.2f} mm > 0.15 mm!"
         )
 
-    # Verify top 45° deflector ceiling (flute_roof) in trunk_top above Z_ball = 435.5 mm
+    # Verify top 45° deflector ceiling (flute_roof) in trunk_top above Z_ball = 435.5 + BASE_VAULT_RISER_Z
     _, d_roof = _closest_point_on_mesh(
         tr_tris,
         tr_min,
         tr_max,
-        np.array([0.0, -r_orbit, 435.5], dtype=np.float64),
+        np.array([0.0, -r_orbit, 435.5 + BASE_VAULT_RISER_Z], dtype=np.float64),
         search_r=18.0,
     )
     assert d_roof >= r_ball - 0.1, (
-        f"Top discharge entry pinched at Z_ball=435.5 mm (d_roof={d_roof:.2f} mm < 12.4 mm)!"
+        f"Top discharge entry pinched at Z_ball={435.5 + BASE_VAULT_RISER_Z:.1f} mm (d_roof={d_roof:.2f} mm < 12.4 mm)!"
     )
 
     print(

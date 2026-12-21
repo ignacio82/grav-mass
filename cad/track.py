@@ -23,6 +23,7 @@ import build123d as bd
 
 from common_params import (
     AUGER_BALL_ORBIT_R,
+    BASE_VAULT_RISER_Z,
     BRACKET_PEG_DIA,
     BRACKET_PEG_HEIGHT,
     BRACKET_PEG_SPACING_U,
@@ -37,7 +38,10 @@ from common_params import (
     LED_CHANNEL_THROAT_W,
     LED_CHANNEL_W,
     PLANET_ANCHOR_DEGS,
+    RETURN_CHUTE_APPROACH_PHI_DEG,
+    RETURN_CHUTE_CHUTE_SLOPE_DEG,
     RETURN_CHUTE_END_DEG,
+    RETURN_CHUTE_FLUTE_BALL_Z,
     TIMING_GATE_ANGLES_DEG,
     TOP_FEEDER_START_DEG,
     TOP_FEEDER_START_R,
@@ -323,9 +327,11 @@ def build_track_segment(
     lap_half = TRACK_LAP_ARC_DEG / 2.0  # 4.0 deg
     n_sections = 40 if (bottom_return_ramp or top_feeder_ramp) else 14
 
-    # Sweep extends across ±lap_half on stepped-lap seam ends (with 0.15 deg end-stop clearance)
+    # Sweep extends across ±lap_half on stepped-lap seam ends (with 0.15 deg end-stop clearance).
+    # For bottom_return_ramp (tangential +X entry along phi=20°), extend slightly past trunk mouth
+    # (-50.0° -> -55.0°) so trimming against R = 34.25 mm produces a crisp flush U-chute lip!
     a_start = (
-        (RETURN_CHUTE_END_DEG - 18.0)
+        (RETURN_CHUTE_END_DEG - 5.0)
         if bottom_return_ramp
         else (theta_start_deg - lap_half + 0.15)
     )
@@ -357,82 +363,51 @@ def build_track_segment(
 
     # 0b. For bottom_return_ramp (track_seg_01) and top_feeder_ramp (track_seg_14_top_entry):
     if bottom_return_ramp:
-        bot_endcap_wall = bd.Pos(-16.5, -46.5, 33.05) * bd.Box(
-            6.0,
-            29.0,
-            33.45,
-            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-        )
-        pad_bot = bd.Pos(0.0, -40.0, 33.20) * bd.Box(
-            16.0,
-            14.0,
-            4.0,
-            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-        )
-        seg = seg + bot_endcap_wall + pad_bot
+        # Tangential +X entry at phi = 20.0° (theta = -48.9° trunk mouth):
+        # Trim cleanly against trunk_base (R = 34.25 mm) and its fast-tapered root-flare cone
+        # (shifted by +BASE_VAULT_RISER_Z) so track_seg_01 mates flush to the side-entry portal
+        # with 0.000 mm³ trunk interference and zero end-cap wall obstructing the straight shoot!
+        rz = BASE_VAULT_RISER_Z
         seg = seg - (
-            bd.Pos(0.0, 0.0, 20.0)
+            bd.Pos(0.0, 0.0, 20.0 + rz)
             * bd.Cylinder(
                 radius=34.25,
-                height=95.0,
+                height=110.0,
                 align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
             )
-            + bd.Pos(0.0, 0.0, 30.0)
+            + bd.Pos(0.0, 0.0, 14.0 + rz)
             * bd.Cone(
-                bottom_radius=47.2,
-                top_radius=45.8,
-                height=2.0,
-                align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-            )
-            + bd.Pos(0.0, 0.0, 32.0)
-            * bd.Cone(
-                bottom_radius=45.8,
-                top_radius=38.2,
-                height=16.0,
-                align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-            )
-            + bd.Pos(0.0, 0.0, 48.0)
-            * bd.Cone(
-                bottom_radius=38.2,
-                top_radius=35.8,
-                height=5.0,
+                bottom_radius=73.0,
+                top_radius=34.25,
+                height=18.5,  # Matches trunk_base fast-taper in 311° intake sector (Z = 50..68.5 mm)
                 align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
             )
         )
-        p_out_bot = bd.Vector(0.0, -45.5, 56.3)
-        p_in_bot = bd.Vector(0.0, -AUGER_BALL_ORBIT_R, 52.0)
+        # Keep the tangential straight U-chute clear for Ø 25.0 mm marbles rolling directly into trunk_base
+        phi_in = math.radians(RETURN_CHUTE_APPROACH_PHI_DEG)
+        tan_in = math.tan(math.radians(RETURN_CHUTE_CHUTE_SLOPE_DEG))
+        s_out = 46.0
+        p_out_bot = bd.Vector(
+            s_out * math.cos(phi_in),
+            -AUGER_BALL_ORBIT_R - s_out * math.sin(phi_in),
+            RETURN_CHUTE_FLUTE_BALL_Z + s_out * tan_in,
+        )
+        p_in_bot = bd.Vector(0.0, -AUGER_BALL_ORBIT_R, RETURN_CHUTE_FLUTE_BALL_Z)
         vec_bot = p_in_bot - p_out_bot
         pl_chute_bot = bd.Plane(origin=p_out_bot, z_dir=vec_bot.normalized())
-        r_chute_bot = 13.8
+        r_chute_bot = 13.6
         u_chute_bot = (
-            (
-                pl_chute_bot
-                * bd.Cylinder(
-                    radius=r_chute_bot,
-                    height=vec_bot.length,
-                    align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-                )
+            pl_chute_bot
+            * bd.Cylinder(
+                radius=r_chute_bot,
+                height=vec_bot.length,
+                align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
             )
-            + (
-                pl_chute_bot
-                * bd.Pos(0.0, -12.0, 0.0)
-                * bd.Box(
-                    2.0 * r_chute_bot,
-                    24.0,
-                    vec_bot.length,
-                    align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-                )
-            )
-            + (bd.Pos(p_in_bot.X, p_in_bot.Y, p_in_bot.Z) * bd.Sphere(radius=r_chute_bot))
         )
-        keep_s01_cut = bd.Pos(0.0, -31.0, 31.5) * bd.Box(
-            30.0,
-            27.5,
-            41.5,
-            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-        )
-        seg = seg - (u_chute_bot & keep_s01_cut)
-        pl_cob_pcb = closed_loop_section_plane(-70.0, scarf_tilt_deg=0.0)
+        seg = seg - u_chute_bot
+        # Starter feed pocket (10.0 x 16.0 x 3.8 mm) on underside near theta = -35° directly above
+        # trunk_base's dedicated -35° Track Pebble LED wire portal into the vault!
+        pl_cob_pcb = closed_loop_section_plane(-35.0, scarf_tilt_deg=0.0)
         cob_pcb_pocket = bd.Pos(0.0, TRACK_BASE_Y + 1.85, 0.0) * bd.Box(
             10.0,
             3.8,
@@ -442,7 +417,8 @@ def build_track_segment(
         seg = seg - pl_cob_pcb.from_local_coords(cob_pcb_pocket)
 
     if top_feeder_ramp:
-        top_endcap_wall = bd.Pos(16.5, -51.5, 409.55) * bd.Box(
+        rz = BASE_VAULT_RISER_Z
+        top_endcap_wall = bd.Pos(16.5, -51.5, 409.55 + rz) * bd.Box(
             6.0,
             34.0,
             33.45,
@@ -450,20 +426,20 @@ def build_track_segment(
         )
         seg = seg + top_endcap_wall
         seg = seg - (
-            bd.Pos(0.0, 0.0, 380.0)
+            bd.Pos(0.0, 0.0, 380.0 + rz)
             * bd.Cylinder(
                 radius=34.25,
                 height=95.0,
                 align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
             )
         )
-        inner_wall_cyl_top = bd.Pos(0.0, 0.0, 380.0) * bd.Cylinder(
+        inner_wall_cyl_top = bd.Pos(0.0, 0.0, 380.0 + rz) * bd.Cylinder(
             radius=max(41.5, TOP_FEEDER_START_R - 5.5),
             height=95.0,
             align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
         )
         chute_slot = (
-            bd.Pos(0.0, -34.0, 418.0)
+            bd.Pos(0.0, -34.0, 418.0 + rz)
             * bd.Rot(9.1, 0.0, 0.0)
             * bd.Box(
                 28.0,
@@ -783,10 +759,17 @@ def build_track_segment(
     # 4. Pitch-Level Horizontal Print Orientation + Explicit Datum Lands (`seg_01`, `seg_14`):
     if orient_for_print:
         if bottom_return_ramp:
+            p0_pt = closed_loop_track_point(RETURN_CHUTE_END_DEG)
+            p1_pt = closed_loop_track_point(theta_end_deg)
+            dx = p1_pt.X - p0_pt.X
+            dy = p1_pt.Y - p0_pt.Y
+            dz = p1_pt.Z - p0_pt.Z
+            az_deg = math.degrees(math.atan2(dy, dx))
+            pitch_deg = math.degrees(math.atan2(dz, math.hypot(dx, dy)))
             seg_solid = (
-                seg_solid.moved(bd.Location((0.0, 0.0, 0.0), (0.0, -5.5, 0.0)))
-                .moved(bd.Location((0.0, 0.0, 0.0), (-5.0, 0.0, 0.0)))
-                .moved(bd.Location((0.0, 0.0, 0.0), (0.0, 0.0, 55.0)))
+                seg_solid.moved(bd.Location((0.0, 0.0, 0.0), (0.0, 0.0, -az_deg)))
+                .moved(bd.Location((0.0, 0.0, 0.0), (0.0, pitch_deg, 0.0)))
+                .moved(bd.Location((0.0, 0.0, 0.0), (0.0, 0.0, 45.0)))
             )
         else:
             p0_pt = closed_loop_track_point(theta_start_deg)

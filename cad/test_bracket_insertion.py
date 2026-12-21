@@ -27,8 +27,9 @@ from common_params import (
     BRACKET_STATION_COUNT,
     DOVETAIL_ANGULAR_STEP_DEG,
     DOVETAIL_SLOT_Z_OFFSET,
+    TRUNK_MID_Z_BASE,
     TRUNK_OUTER_R,
-    TRUNK_SECTION_HEIGHT,
+    TRUNK_TOP_Z_BASE,
     helix_z,
 )
 from trunk import build_trunk_base, build_trunk_mid, build_trunk_top
@@ -232,8 +233,8 @@ def run_insertion_audit(stations: list[int] | None = None) -> tuple[bool, list[d
     tb = build_trunk_base()
     tm = build_trunk_mid()
     tt = build_trunk_top()
-    tm_placed = tm.moved(bd.Location((0.0, 0.0, TRUNK_SECTION_HEIGHT)))
-    tt_placed = tt.moved(bd.Location((0.0, 0.0, 2.0 * TRUNK_SECTION_HEIGHT)))
+    tm_placed = tm.moved(bd.Location((0.0, 0.0, TRUNK_MID_Z_BASE)))
+    tt_placed = tt.moved(bd.Location((0.0, 0.0, TRUNK_TOP_Z_BASE)))
     brackets = build_all_station_brackets()
     print(f"Built trunk & {BRACKET_STATION_COUNT} brackets in {time.time() - t0:.2f}s")
 
@@ -259,14 +260,14 @@ def run_insertion_audit(stations: list[int] | None = None) -> tuple[bool, list[d
         # Identify which trunk section(s) cover [z_slot, z_slot + 23]
         touches = []
         unstacked_secs: list[tuple[str, bd.Solid]] = []
-        if z_slot < TRUNK_SECTION_HEIGHT:
+        if z_slot < TRUNK_MID_Z_BASE:
             touches.append("base")
             unstacked_secs = [("trunk_base", tb)]
-        if z_slot + 23.0 > TRUNK_SECTION_HEIGHT and z_slot < 2.0 * TRUNK_SECTION_HEIGHT:
+        if z_slot + 23.0 > TRUNK_MID_Z_BASE and z_slot < TRUNK_TOP_Z_BASE:
             touches.append("mid")
             if not unstacked_secs:
                 unstacked_secs = [("trunk_mid", tm_placed)]
-        if z_slot + 23.0 > 2.0 * TRUNK_SECTION_HEIGHT:
+        if z_slot + 23.0 > TRUNK_TOP_Z_BASE:
             touches.append("top")
             if not unstacked_secs:
                 unstacked_secs = [("trunk_top", tt_placed)]

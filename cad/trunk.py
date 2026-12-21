@@ -26,6 +26,9 @@ from common_params import (
     AUGER_BALL_ORBIT_R,
     AUGER_BORE_DIA,
     AUGER_FLUTE_R,
+    AUGER_LOWER_EXTRA_BOTTOM,
+    AUGER_THRUST_SHELF_Z,
+    BASE_VAULT_RISER_Z,
     BOTTOM_TRAY_OUTER_DIA,
     BOTTOM_TRAY_RABBET_DIA,
     BOTTOM_TRAY_TAB_COORDS,
@@ -52,8 +55,13 @@ from common_params import (
     LA002_N20_POCKET_X,
     LA002_N20_POCKET_Y,
     LA002_N20_POCKET_Z,
+    MOTOR_CLUTCH_Z_BASE,
     MOTOR_SHROUD_OD,
+    RETURN_CHUTE_APPROACH_PHI_DEG,
+    RETURN_CHUTE_CHUTE_SLOPE_DEG,
+    RETURN_CHUTE_FLUTE_BALL_Z,
     ROOT_VAULT_CLEAR_R,
+    ROOT_VAULT_STRAIGHT_H,
     TENON_HEIGHT,
     TENON_KEY_FLAT_DEPTH,
     TENON_NOMINAL_R,
@@ -61,8 +69,12 @@ from common_params import (
     TOP_FEEDER_START_R,
     TRACK_BASE_Y,
     TRUNK_BASE_FLANGE_R,
+    TRUNK_BASE_HEIGHT,
+    TRUNK_MID_Z_BASE,
     TRUNK_OUTER_R,
     TRUNK_SECTION_HEIGHT,
+    TRUNK_TOP_Z_BASE,
+    TRUNK_TOTAL_HEIGHT,
     UCTRONICS_BUCK_BAY_X,
     UCTRONICS_BUCK_BAY_Y,
     WAGO_221_BAY_X,
@@ -270,23 +282,25 @@ def _cut_rear_wire_conduit(part: bd.Solid, total_h: float, is_base: bool = False
     z_top = total_h + TENON_HEIGHT + 2.0
     conduit_loc = bd.Location((0.0, 0.0, 0.0), (0.0, 0.0, WIRE_CONDUIT_ANGLE_DEG))
     if is_base:
-        # Upper open groove for Z = 50..167 mm along outer R = 25.5..34.0 mm at 150 deg
+        z_open_start = 50.0 + BASE_VAULT_RISER_Z  # 86.0 mm (leaves exact 100.0 mm strip zone Z=86..186!)
+        z_drop_bot = 28.0 + BASE_VAULT_RISER_Z    # 64.0 mm (drops cleanly into Z=48..88 mm vault dome)
+        # Upper open groove for Z = 86..203 mm along outer R = 25.5..34.0 mm at 150 deg
         upper_conduit = conduit_loc * (
-            bd.Pos(TRUNK_OUTER_R, 0.0, 50.0)
+            bd.Pos(TRUNK_OUTER_R, 0.0, z_open_start)
             * bd.Box(
                 WIRE_CONDUIT_D * 2.0,
                 WIRE_CONDUIT_W,
-                z_top - 50.0,
+                z_top - z_open_start,
                 align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
             )
         )
-        # Internal drop chute (Z = 28..50.5 mm) along R = 25.5..34.0 mm entering directly into raw_vault
+        # Internal drop chute (Z = 64..86.5 mm) along R = 25.5..34.0 mm entering directly into raw_vault
         inner_drop = conduit_loc * (
-            bd.Pos(TRUNK_OUTER_R - WIRE_CONDUIT_D * 0.5, 0.0, 28.0)
+            bd.Pos(TRUNK_OUTER_R - WIRE_CONDUIT_D * 0.5, 0.0, z_drop_bot)
             * bd.Box(
                 WIRE_CONDUIT_D,
                 WIRE_CONDUIT_W,
-                22.5,
+                (z_open_start - z_drop_bot) + 0.5,
                 align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
             )
         )
@@ -308,9 +322,11 @@ def _bark_furrow_depth(deg: float, z_global: float, max_depth: float = 1.45) -> 
     """Compute organic support-free vertical & gently twisting bark furrow depth (in mm).
 
     Keeps the 60° bracket dovetail columns (`d60 <= 6.5°`), the 150° rear conduit strip
-    (`d150 <= 10.0°`), and the 270° (-Y) ball port / viewing window strip (`d270 <= 16.0°`)
-    smooth at `R = TRUNK_OUTER_R = 34.0 mm` so every bracket, track endcap, and conduit cover
-    strip mates flush with 0.000 mm³ interference.
+    (`d150 <= 10.0°`), the 270° (-Y) front viewing window strip (`d270 <= 16.0°`), and (on
+    `trunk_base` only, `z_global < 110 mm`) the 311° (-49°) tangential +X intake mouth
+    (`d311 <= 16.0°`) smooth at `R = TRUNK_OUTER_R = 34.0 mm` so every bracket, track mouth,
+    and conduit cover strip mates flush with 0.000 mm³ interference while `trunk_mid` and
+    `trunk_top` remain 100% identical to pre-upgrade prints.
     """
     d60 = abs(((deg + 30.0) % 60.0) - 30.0)
     d150 = abs(((deg - WIRE_CONDUIT_ANGLE_DEG + 180.0) % 360.0) - 180.0)
@@ -319,6 +335,10 @@ def _bark_furrow_depth(deg: float, z_global: float, max_depth: float = 1.45) -> 
     env150 = 0.0 if d150 <= 10.0 else min(1.0, (d150 - 10.0) / 4.5)
     env270 = 0.0 if d270 <= 16.0 else min(1.0, (d270 - 16.0) / 5.0)
     env = min(env60, env150, env270)
+    if z_global < 110.0:
+        d311 = abs(((deg - 311.1 + 180.0) % 360.0) - 180.0)
+        env311 = 0.0 if d311 <= 16.0 else min(1.0, (d311 - 16.0) / 5.0)
+        env = min(env, env311)
     if env <= 1e-6:
         return 0.0
 
@@ -355,30 +375,34 @@ def _make_bark_textured_trunk_column(
 
 
 def _make_bark_textured_base_hub() -> bd.Solid:
-    """Create the widened Hollow Root Vault electronics pedestal (`Z = 0..14 mm`, `R = 72.5 mm`
-    housing the Ø 135.0 mm internal clear electronics vault) and support-free root-flare
-    transition cone (`Z = 14..52 mm`, `R = 72.5 -> 34.0 mm`) with continuous organic bark ridges.
-    Reaches `R = 34.0 mm` early in the -Y intake sector (`Z = 34 mm`), the 60° bracket_01
-    column (`Z = 41.5 mm`), and the 150° conduit channel (`Z = 48.0 mm`) while preserving
-    smooth wall thickness around the 45° internal vault cone.
+    """Create the upgraded High-Capacity Hollow Root Vault pedestal (`Z = 0..50 mm`, `R = 72.5 mm`,
+    integrating the `+36.0 mm` straight-walled `Ø 135.0 mm` electronics vault directly into
+    `trunk_base`!) and support-free root-flare transition cone (`Z = 50..88 mm`, `R = 72.5 -> 34.0 mm`).
+
+    Fast-tapers early in the `311°` (`-49°`) tangential `+X` intake sector (`Z = 50 -> 68 mm`),
+    the `60°` bracket_01 column (`Z = 50 -> 77.5 mm`), and the `150°` conduit channel (`Z = 50 -> 86 mm`)
+    while keeping smooth bark around the front `-Y` (`270°`) M5Stack button bezel and rear `-X` (`180°`) DC jack.
     """
+    rz = BASE_VAULT_RISER_Z  # 36.0 mm
     z_rings = [
         (0.0, 72.5, 1.25),
-        (9.0, 72.5, 1.25),
-        (14.0, 72.5, 1.25),
-        (19.0, 67.4, 1.28),
-        (21.8, 64.6, 1.30),
-        (28.0, 58.3, 1.35),
-        (35.0, 51.2, 1.40),
-        (41.5, 44.6, 1.42),
-        (48.0, 38.1, 1.44),
-        (50.0, 36.1, 1.44),
-        (52.0, TRUNK_OUTER_R, 1.45),
+        (16.0, 72.5, 1.25),
+        (36.0, 72.5, 1.25),
+        (14.0 + rz, 72.5, 1.25),
+        (19.0 + rz, 67.4, 1.28),
+        (21.8 + rz, 64.6, 1.30),
+        (28.0 + rz, 58.3, 1.35),
+        (35.0 + rz, 51.2, 1.40),
+        (41.5 + rz, 44.6, 1.42),
+        (48.0 + rz, 38.1, 1.44),
+        (50.0 + rz, 36.1, 1.44),
+        (52.0 + rz, TRUNK_OUTER_R - 0.6, 1.45),
     ]
     n_pts = 120
     wires: list[bd.Wire] = []
     for z_val, r_nom, depth in z_rings:
         pts: list[bd.Vector] = []
+        zg = z_val - rz
         for ip in range(n_pts):
             deg = ip * (360.0 / n_pts)
             rad = math.radians(deg)
@@ -387,42 +411,40 @@ def _make_bark_textured_base_hub() -> bd.Solid:
             d30 = abs(((deg - 30.0 + 180.0) % 360.0) - 180.0)
             d60 = abs(((deg - 60.0 + 180.0) % 360.0) - 180.0)
             d270 = abs(((deg - 270.0 + 180.0) % 360.0) - 180.0)
+            d311 = abs(((deg - 311.1 + 180.0) % 360.0) - 180.0)
             hub_env = 1.0
-            if z_val < 28.0:
+            if z_val < 46.0:
                 if d180 < 16.0:
                     hub_env = min(hub_env, max(0.0, (d180 - 11.0) / 5.0))
-                if d30 < 16.0:
-                    hub_env = min(hub_env, max(0.0, (d30 - 11.0) / 5.0))
+                if d270 < 28.0:
+                    # Smooth front control bezel around M5Stack ATOM Lite front button & RGB LED
+                    hub_env = min(hub_env, max(0.0, (d270 - 22.0) / 6.0))
+            if z_val < (28.0 + rz) and d30 < 16.0:
+                hub_env = min(hub_env, max(0.0, (d30 - 11.0) / 5.0))
             if d150 < 14.5:
                 hub_env = min(hub_env, max(0.0, (d150 - 10.0) / 4.5))
 
             r_eff = r_nom
-            # Fast taper in -Y intake sector (Z = 16 -> 34 mm)
-            if z_val > 16.0 and d270 < 62.0:
-                w270 = 1.0 if d270 <= 46.0 else (62.0 - d270) / 16.0
-                u_fast = min(1.0, (z_val - 16.0) / (34.0 - 16.0))
-                r_fast = 72.5 + (TRUNK_OUTER_R - 72.5) * u_fast
-                r_eff = min(r_eff, r_nom * (1.0 - w270) + r_fast * w270)
-            # Clear bracket_01 (theta = 60°, Z_slot = 42.17 mm) without blocking its saddle or dovetail
-            if z_val > 14.0 and d60 < 24.0:
+            # Fast taper in 311° (-49°) tangential +X intake sector (Z = 50 -> 68 mm) clearing track_seg_01 underside
+            if z_val > (14.0 + rz) and d311 < 52.0:
+                w311 = 1.0 if d311 <= 38.0 else (52.0 - d311) / 14.0
+                u_fast = min(1.0, (z_val - (14.0 + rz)) / (32.0 - 14.0))
+                r_fast = 72.5 + ((TRUNK_OUTER_R - 0.6) - 72.5) * u_fast
+                r_eff = min(r_eff, r_nom * (1.0 - w311) + r_fast * w311)
+            # Clear bracket_01 (theta = 60°, Z_slot = 42.17 + rz) without blocking its saddle or dovetail
+            if z_val > (14.0 + rz) and d60 < 24.0:
                 w60 = 1.0 if d60 <= 12.0 else (24.0 - d60) / 12.0
-                u_60 = min(1.0, (z_val - 14.0) / (41.5 - 14.0))
-                r_60 = 72.5 + (TRUNK_OUTER_R - 72.5) * u_60
+                u_60 = min(1.0, (z_val - (14.0 + rz)) / (41.5 - 14.0))
+                r_60 = 72.5 + ((TRUNK_OUTER_R - 0.6) - 72.5) * u_60
                 r_eff = min(r_eff, r_nom * (1.0 - w60) + r_60 * w60)
-            # Reach R = 34.0 mm by Z = 50.0 mm at 150° conduit so the 100 mm cover strip seats at Z = 50..150
-            if z_val > 14.0 and d150 < 18.0:
+            # Reach R = 34.0 mm by Z = 86.0 mm at 150° conduit so the 100 mm cover strip seats cleanly
+            if z_val > (14.0 + rz) and d150 < 18.0:
                 w150 = 1.0 if d150 <= 10.0 else (18.0 - d150) / 8.0
-                u_150 = min(1.0, (z_val - 14.0) / (50.0 - 14.0))
-                r_150 = 72.5 + (TRUNK_OUTER_R - 72.5) * u_150
+                u_150 = min(1.0, (z_val - (14.0 + rz)) / (50.0 - 14.0))
+                r_150 = 72.5 + ((TRUNK_OUTER_R - 0.6) - 72.5) * u_150
                 r_eff = min(r_eff, r_nom * (1.0 - w150) + r_150 * w150)
 
-            furrow = hub_env * _bark_furrow_depth(deg, z_val, max_depth=depth)
-
-            # Clear DC-099 M11 hex nut & barrel pocket inside the rear -X (180°) wall up to Z = 20.5 mm
-            if z_val > 14.0 and d180 < 20.0:
-                w180 = 1.0 if d180 <= 12.0 else (20.0 - d180) / 8.0
-                r_180 = 72.5 if z_val <= 20.5 else max(34.0, 72.5 - (z_val - 20.5) * (38.5 / 31.5))
-                r_eff = max(r_eff, r_nom * (1.0 - w180) + r_180 * w180)
+            furrow = hub_env * _bark_furrow_depth(deg, max(0.0, zg), max_depth=depth)
             r = r_eff - furrow
             pts.append(bd.Vector(r * math.cos(rad), r * math.sin(rad), z_val))
         wires.append(bd.Wire.make_polygon(pts))
@@ -430,11 +452,29 @@ def _make_bark_textured_base_hub() -> bd.Solid:
 
 
 def _make_vault_cavity_solid() -> bd.Solid:
-    """Create the smooth, 45°-self-supporting Hollow Root Vault cavity (`Ø 135.0 mm` at Z = 0..12 mm,
-    conical 45° dome tapering up to Z = 52.0 mm, `>= 150,000 mm³` unobstructed cable slack dome)
-    with `>= 5.0 mm` radial wood margin beneath `_make_bark_textured_base_hub()` everywhere.
+    """Create the smooth, 45°-self-supporting High-Capacity Hollow Root Vault cavity:
+      - Straight Ø 135.0 mm cylinder from Z = 0.0..48.0 mm (ROOT_VAULT_STRAIGHT_H = 48.0 mm —
+        integrating the 36 mm riser directly into trunk_base for > 900 cm³ total vault volume!)
+      - Conical 45° dome tapering from Z = 48.0..88.0 mm with >= 5.0 mm radial wood margin
+        beneath `_make_bark_textured_base_hub()` everywhere (including solid wood beneath the
+        Z = 78.0 mm vertical ball flute floor!).
     """
-    z_levels = [-0.1, 12.0, 16.0, 19.0, 22.2, 28.0, 31.0, 35.0, 41.5, 48.0, 50.0, 52.0]
+    rz = BASE_VAULT_RISER_Z  # 36.0 mm
+    z_straight = ROOT_VAULT_STRAIGHT_H  # 48.0 mm
+    z_levels = [
+        -0.1,
+        z_straight,
+        16.0 + rz,
+        19.0 + rz,
+        22.2 + rz,
+        28.0 + rz,
+        32.0 + rz,
+        35.0 + rz,
+        41.5 + rz,
+        48.0 + rz,
+        50.0 + rz,
+        52.0 + rz,
+    ]
     n_pts = 120
     wires: list[bd.Wire] = []
     for z_val in z_levels:
@@ -444,32 +484,24 @@ def _make_vault_cavity_solid() -> bd.Solid:
             rad = math.radians(deg)
             d60 = abs(((deg - 60.0 + 180.0) % 360.0) - 180.0)
             d150 = abs(((deg - WIRE_CONDUIT_ANGLE_DEG + 180.0) % 360.0) - 180.0)
-            d180 = abs(((deg - 180.0 + 180.0) % 360.0) - 180.0)
-            d270 = abs(((deg - 270.0 + 180.0) % 360.0) - 180.0)
+            d311 = abs(((deg - 311.1 + 180.0) % 360.0) - 180.0)
 
-            r_eff = ROOT_VAULT_CLEAR_R if z_val <= 12.0 else max(18.0, ROOT_VAULT_CLEAR_R - (z_val - 12.0))
-            if z_val > 16.0 and d270 < 62.0:
-                w270 = 1.0 if d270 <= 46.0 else (62.0 - d270) / 16.0
-                if z_val <= 22.2:
-                    rf = 63.5 + (54.5 - 63.5) * (z_val - 16.0) / (22.2 - 16.0)
-                else:
-                    u_fast = min(1.0, (z_val - 22.2) / (31.0 - 22.2))
-                    rf = 54.5 + (22.0 - 54.5) * u_fast
-                r_eff = min(r_eff, r_eff * (1.0 - w270) + rf * w270)
-            if z_val > 14.0 and d60 < 24.0:
+            r_eff = ROOT_VAULT_CLEAR_R if z_val <= z_straight else max(18.0, ROOT_VAULT_CLEAR_R - (z_val - z_straight))
+            if z_val > (14.0 + rz) and d311 < 52.0:
+                w311 = 1.0 if d311 <= 38.0 else (52.0 - d311) / 14.0
+                u_fast = min(1.0, (z_val - (14.0 + rz)) / (32.0 - 14.0))
+                rf = 65.5 + (25.5 - 65.5) * u_fast
+                r_eff = min(r_eff, r_eff * (1.0 - w311) + rf * w311)
+            if z_val > (14.0 + rz) and d60 < 24.0:
                 w60 = 1.0 if d60 <= 12.0 else (24.0 - d60) / 12.0
-                u_60 = min(1.0, (z_val - 14.0) / (41.5 - 14.0))
+                u_60 = min(1.0, (z_val - (14.0 + rz)) / (41.5 - 14.0))
                 r_60 = 65.5 + (26.5 - 65.5) * u_60
                 r_eff = min(r_eff, r_eff * (1.0 - w60) + r_60 * w60)
-            if z_val > 14.0 and d150 < 18.0:
+            if z_val > (14.0 + rz) and d150 < 18.0:
                 w150 = 1.0 if d150 <= 10.0 else (18.0 - d150) / 8.0
-                u_150 = min(1.0, (z_val - 14.0) / (50.0 - 14.0))
+                u_150 = min(1.0, (z_val - (14.0 + rz)) / (50.0 - 14.0))
                 r_150 = 65.5 + (28.0 - 65.5) * u_150
                 r_eff = min(r_eff, r_eff * (1.0 - w150) + r_150 * w150)
-            if z_val > 12.0 and d180 < 20.0:
-                w180 = 1.0 if d180 <= 12.0 else (20.0 - d180) / 8.0
-                r_180 = 67.5 if z_val <= 20.5 else max(18.0, 67.5 - (z_val - 20.5) * (38.5 / 31.5))
-                r_eff = max(r_eff, r_eff * (1.0 - w180) + r_180 * w180)
             pts.append(bd.Vector(r_eff * math.cos(rad), r_eff * math.sin(rad), z_val))
         wires.append(bd.Wire.make_polygon(pts))
     return bd.Solid.make_loft(wires, ruled=True)
@@ -477,10 +509,12 @@ def _make_vault_cavity_solid() -> bd.Solid:
 
 def _make_five_root_flare_solid() -> bd.Solid:
     """Create the spreading tree-root base flare with 4 diagonal buttress roots (45°, 135°,
-    225°, 315°) reaching R = 92.5 mm (Ø 185.0 mm tip-to-tip outer root footprint!) while
-    keeping the X/Y Axis-Aligned Bounding Box within 145.0 x 145.0 mm for single-plate printing.
+    225°, 315°) reaching R = 92.5 mm (Ø 185.0 mm tip-to-tip outer root footprint!) rising
+    straight through the integrated +36 mm electronics pedestal before flaring smoothly into
+    the trunk column, keeping the X/Y AABB within 145.0 x 145.0 mm for solo Plate 1 printing.
     """
     n_roots = 4
+    rz = BASE_VAULT_RISER_Z
 
     def _ring_wire(z: float, r_tip: float, r_sh: float, r_bay: float, ridge_amp: float) -> bd.Wire:
         pts: list[bd.Vector] = []
@@ -505,12 +539,52 @@ def _make_five_root_flare_solid() -> bd.Solid:
                 pts.append(bd.Vector(r * math.cos(rad), r * math.sin(rad), z))
         return bd.Wire.make_polygon(pts)
 
-    w0 = _ring_wire(0.0, TRUNK_BASE_FLANGE_R, 76.0, 71.5, 1.2)
-    w1 = _ring_wire(5.0, TRUNK_BASE_FLANGE_R - 2.0, 74.0, 71.0, 1.1)
-    w2 = _ring_wire(13.0, 77.0, 70.0, 68.0, 0.9)
-    w3 = _ring_wire(21.0, 62.0, 58.0, 56.0, 0.6)
-    w4 = _ring_wire(30.0, TRUNK_OUTER_R - 0.5, TRUNK_OUTER_R - 0.5, TRUNK_OUTER_R - 0.5, 0.0)
-    return bd.Solid.make_loft([w0, w1, w2, w3, w4], ruled=True)
+    w_bot = _ring_wire(0.0, TRUNK_BASE_FLANGE_R, 76.0, 71.5, 1.2)
+    w0 = _ring_wire(rz, TRUNK_BASE_FLANGE_R, 76.0, 71.5, 1.2)
+    w1 = _ring_wire(5.0 + rz, TRUNK_BASE_FLANGE_R - 2.0, 74.0, 71.0, 1.1)
+    w2 = _ring_wire(13.0 + rz, 77.0, 70.0, 68.0, 0.9)
+    w3 = _ring_wire(21.0 + rz, 62.0, 58.0, 56.0, 0.6)
+    w4 = _ring_wire(30.0 + rz, TRUNK_OUTER_R - 0.5, TRUNK_OUTER_R - 0.5, TRUNK_OUTER_R - 0.5, 0.0)
+    return bd.Solid.make_loft([w_bot, w0, w1, w2, w3, w4], ruled=True)
+
+
+def _make_gable_wall_slot(
+    angle_deg: float,
+    z_bot: float = 9.0,
+    straight_h: float = 8.0,
+    width: float = 12.0,
+    r_in: float = 62.0,
+    r_out: float = 80.0,
+) -> bd.Solid:
+    """Create a 45° self-supporting gable-roofed radial slot through the base pedestal wall
+    (used for cooling vents and the track Pebble LED wire entry portal).
+    """
+    hw = width / 2.0
+    peak_hw = 0.80
+    roof_dz = max(1.0, hw - peak_hw)
+    pts_2d = [
+        (-hw, z_bot),
+        (hw, z_bot),
+        (hw, z_bot + straight_h),
+        (peak_hw, z_bot + straight_h + roof_dz),
+        (-peak_hw, z_bot + straight_h + roof_dz),
+        (-hw, z_bot + straight_h),
+        (-hw, z_bot),
+    ]
+
+    def _slot_wire(r_pos: float) -> bd.Wire:
+        return bd.Wire(
+            [
+                bd.Edge.make_line(
+                    (r_pos, pts_2d[i][0], pts_2d[i][1]),
+                    (r_pos, pts_2d[i + 1][0], pts_2d[i + 1][1]),
+                )
+                for i in range(len(pts_2d) - 1)
+            ]
+        )
+
+    raw = bd.Solid.make_loft([_slot_wire(r_in), _slot_wire(r_out)], ruled=True)
+    return bd.Location((0.0, 0.0, 0.0), (0.0, 0.0, angle_deg)) * raw
 
 
 def _make_vertical_ball_flute_cutter(z_min: float, height: float) -> bd.Solid:
@@ -596,64 +670,155 @@ def _cut_front_elevation_ruler_for_section(
 
 
 def build_trunk_base() -> bd.Solid:
-    """Build Section 1 (trunk_base): Z = 0..150 mm + 15 mm male tenon (total H = 165 mm).
-    Features the simplified 'Upright Electronics Tray + Hollow Root Vault' architecture
-    (`>= 150,000 mm³` unobstructed 45° dome slack zone, zero internal pocket bridges > 12 mm):
-      - Flush `Ø 135.0 x 3.00 mm` vault rabbet + 4x diagonal buttress root tab pockets with
-        M2.5 tap holes (`BOTTOM_TRAY_TAB_COORDS`) receiving upright `Bottom_Electronics_Lid`.
-      - Isolated `Ø 28.0 mm` (`Z = 0..44 mm`) N20 motor shroud tower (Z = 1.20..26.40 mm pocket,
-        -Y wire exit tunnel at Z = 3.20..11.20 mm above the tray, and Ø 19.20 mm top-drop bore
-        clearing `Motor_Clutch_Driver` down to `Z = 37.20 mm` auger thrust seat).
-      - Outer `-X` `Ø 16.0 mm` `45°-gabled` `DC-099` spotface leaving exact `3.80 mm` M11
-        bulkhead (`X = -71.30..-67.50 mm`) + `Ø 11.40 mm` center bore.
-      - `+30°` root-flare Magic Wand holster (`Ø 19.0 mm` pillar, `Ø 12.0 mm` bore).
-      - `150.0°` `WIRE_CONDUIT_ANGLE_DEG` JST-SM conduit (Z = 50..165 open groove + vault drop).
+    """Build Section 1 (trunk_base): Z = 0..186.0 mm + 15.0 mm male tenon (total H = 201.0 mm).
+    Upgraded High-Capacity Vault + Bulletproof Tangential +X Side-Entry Intake + Front ESP32 Button:
+      - Integrated +36.0 mm straight-walled Ø 135.0 mm Hollow Root Vault (Z = 0..48.0 mm straight
+        + Z = 48..88 mm 45° dome = > 900 cm³ unobstructed cable, fuse-holder & WAGO storage,
+        eliminating any separate Base_Electronics_Riser while remaining 100% compatible with the
+        existing Bottom_Electronics_Lid!).
+      - Front-accessible (-Y, 270°) M5Stack A092+C008 side-wall bay (X = -24.4..+24.4, Y = -65.2..-46.0,
+        Z = 2.8..27.4 mm) with a support-free 45°-gabled & 45°-flared Front Button + RGB Status LED
+        window centered on C008 at (X = -12.0, Z = 15.0 mm) — press the ESP32 button directly from the
+        front without lifting the tree! Backstopped collinearly by Bottom_Electronics_Lid's Y = -44.1 mm rail.
+      - Lowered (-10.0 mm) central Ø 28.0 mm N20 motor shroud tower (motor pocket Z = 27.2..53.4 mm,
+        Motor_Clutch_Driver Z = 52.2..62.2 mm, auger thrust shelf Z = 63.20 mm) so auger_lower's
+        full-OD (R = 19.0 mm) helical flight begins at Z = 74.22 mm — 3.78 mm strictly BELOW the
+        solid Z = 78.00 mm vertical ball flute floor!
+      - Tangential +X side-entry intake chute along phi = 20.0° (trunk mouth at theta = -48.9°,
+        (22.38, -25.65) -> (0, -17.5, Z_ball = 90.50 mm) with 45° inner ceiling relief) leaving the
+        ENTIRE front -Y (Y = -30.8 mm) and left -X (X = -13.3 mm) vertical flute walls 100% solid!
+      - 4x 45° gable cooling vents (0°, 90°, 162°, 198°), rear -X DC-099 barrel jack port (Z = 11.5 mm),
+        dedicated -35° Track Pebble LED wire portal into vault, +30° Wand holster, and 150° JST-SM conduit.
     """
+    rz = BASE_VAULT_RISER_Z  # 36.0 mm
     flare_base = _make_five_root_flare_solid()
     elec_hub_bark = _make_bark_textured_base_hub()
     upper_col = _make_bark_textured_trunk_column(
-        z_min=0.0,
-        z_max=TRUNK_SECTION_HEIGHT,
-        z_global_offset=0.0,
+        z_min=48.0,
+        z_max=TRUNK_BASE_HEIGHT,
+        z_global_offset=-rz,  # Matches trunk_mid bark continuity at Z = 186 -> 0 (zg = 150 mm)
     )
     body = flare_base + elec_hub_bark + upper_col
 
-    # Male tenon at Z = 150..165 mm with +X/-X and 150° conduit keyed flats
-    tenon = make_keyed_male_tenon(z_base=TRUNK_SECTION_HEIGHT, height=TENON_HEIGHT)
+    # Male tenon at Z = 186..201 mm with +X/-X and 150° conduit keyed flats
+    tenon = make_keyed_male_tenon(z_base=TRUNK_BASE_HEIGHT, height=TENON_HEIGHT)
     body = body + tenon
 
-    # Hollow 45° Root Vault retaining only motor_shroud_tower (0,0) and wand_pillar (+45.03,+26.00)
+    # Hollow 45° High-Capacity Root Vault (Z = 0..48 straight + 48..88 dome)
+    # retaining motor_shroud_tower (0,0), wand_pillar (+45.03,+26.00), and front -Y A092 seating pad
     wand_x = 52.0 * math.cos(math.radians(30.0))  # +45.03 mm
     wand_y = 52.0 * math.sin(math.radians(30.0))  # +26.00 mm
     raw_vault = _make_vault_cavity_solid()
 
+    z_shelf = AUGER_THRUST_SHELF_Z  # 63.20 mm
     motor_shroud_tower = (
         bd.Pos(0.0, 0.0, 0.0)
         * bd.Cylinder(
-            radius=MOTOR_SHROUD_OD / 2.0,  # R = 14.0 mm (Ø 28.0 mm)
-            height=36.0,
+            radius=MOTOR_SHROUD_OD / 2.0,  # R = 14.0 mm (Ø 28.0 mm, passes through Bottom_Electronics_Lid!)
+            height=z_shelf - 1.20,          # Z = 0..62.0 mm
             align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
         )
-        + bd.Pos(0.0, 0.0, 36.0)
+        + bd.Pos(0.0, 0.0, z_shelf - 1.20)
         * bd.Cone(
             bottom_radius=MOTOR_SHROUD_OD / 2.0,
-            top_radius=26.0,
-            height=12.0,  # 45° support-free flare around upper expand_cone merging into trunk column
+            top_radius=28.0,
+            height=14.0,  # 45° support-free flare around expand_cone (Z = 62..76 mm)
             align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
         )
-        + bd.Pos(0.0, 0.0, 48.0)
+        + bd.Pos(0.0, 0.0, z_shelf + 12.80)
         * bd.Cylinder(
-            radius=26.0,
-            height=6.0,
+            radius=28.0,
+            height=14.5,  # Extends to Z = 90.5 mm sealing raw_vault cap (0 mm² flat bridge at Z = 88 mm!)
             align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
         )
     )
     wand_pillar = bd.Pos(wand_x, wand_y, 0.0) * bd.Cylinder(
         radius=9.5,
-        height=44.0,
+        height=44.0 + rz,  # Z = 0..80.0 mm (passes cleanly through Bottom_Electronics_Lid wand_hole!)
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    body = body - (raw_vault - (motor_shroud_tower + wand_pillar))
+
+    # Front (-Y) A092+C008 inner flat seating chord pad + 45° upper retaining cornice (Z = 3.0..31.1 mm)
+    # Clears Bottom_Electronics_Lid (Z = 0..2.80 mm) by rising at 45° from Y = -67.5 (Z = 3.0) to Y = -65.2 (Z = 5.3)
+    def _a092_pad_wire(x_pos: float) -> bd.Wire:
+        pts_yz = [
+            (-69.5, 3.0),
+            (-67.5, 3.0),
+            (-65.2, 5.3),
+            (-65.2, 27.4),
+            (-61.5, 31.1),
+            (-69.5, 31.1),
+            (-69.5, 3.0),
+        ]
+        return bd.Wire(
+            [
+                bd.Edge.make_line((x_pos, pts_yz[i][0], pts_yz[i][1]), (x_pos, pts_yz[i + 1][0], pts_yz[i + 1][1]))
+                for i in range(len(pts_yz) - 1)
+            ]
+        )
+
+    a092_seating_pad = bd.Solid.make_loft([_a092_pad_wire(-24.4), _a092_pad_wire(24.4)], ruled=True)
+    # Slim front-bezel ±X corner alignment tabs (Y = -65.2..-62.8 mm, Z = 5.3..27.4 mm)
+    # Completely clears Y >= -62.5 mm so BOTH -X Grove/USB-C and +X HT3.96-4P plugs have full access!
+    def _a092_tab_wire(x_pos: float) -> bd.Wire:
+        p = [(-67.5, 3.0), (-62.8, 7.7), (-62.8, 27.4), (-67.5, 27.4), (-67.5, 3.0)]
+        return bd.Wire([bd.Edge.make_line((x_pos, p[i][0], p[i][1]), (x_pos, p[i + 1][0], p[i + 1][1])) for i in range(4)])
+
+    a092_side_tabs = (
+        bd.Solid.make_loft([_a092_tab_wire(-26.4), _a092_tab_wire(-24.4)], ruled=True)
+        + bd.Solid.make_loft([_a092_tab_wire(24.4), _a092_tab_wire(26.4)], ruled=True)
+    )
+    a092_inner_frame = a092_seating_pad + a092_side_tabs
+    body = body - (raw_vault - (motor_shroud_tower + wand_pillar + a092_inner_frame))
+
+    # Flat corner seating pocket for A092+C008 (X = -24.4..+24.4 mm, Y = -65.2..-58.0 mm, Z = 2.85..27.4 mm)
+    # with full 45° bevel ceiling (0 mm² flat bridge) + ±X 45°-roofed cable plug alcoves inside 225°/315° roots!
+    def _a092_seat_wire(x_pos: float) -> bd.Wire:
+        p = [(-65.2, 2.85), (-58.0, 2.85), (-58.0, 34.6), (-65.2, 27.4), (-65.2, 2.85)]
+        return bd.Wire([bd.Edge.make_line((x_pos, p[i][0], p[i][1]), (x_pos, p[i + 1][0], p[i + 1][1])) for i in range(4)])
+
+    a092_seat_cut = bd.Solid.make_loft([_a092_seat_wire(-24.4), _a092_seat_wire(24.4)], ruled=True)
+
+    def _plug_alcove_wire(x_pos: float) -> bd.Wire:
+        p = [(-62.2, 4.0), (-49.0, 4.0), (-49.0, 35.2), (-62.2, 22.0), (-62.2, 4.0)]
+        return bd.Wire([bd.Edge.make_line((x_pos, p[i][0], p[i][1]), (x_pos, p[i + 1][0], p[i + 1][1])) for i in range(4)])
+
+    a092_plug_alcoves = (
+        bd.Solid.make_loft([_plug_alcove_wire(-38.5), _plug_alcove_wire(-23.8)], ruled=True)
+        + bd.Solid.make_loft([_plug_alcove_wire(23.8), _plug_alcove_wire(38.5)], ruled=True)
+    )
+
+    # Support-free 45°-gabled & 45°-flared Front ESP32 (C008) Button & RGB Status LED Access Window
+    # Centered on C008 at (X = -12.0 mm, Z = 15.0 mm) on the front -Y wall!
+    btn_cx = -12.0
+    def _btn_win_wire(y_pos: float, hw: float, z_bot: float, z_str_top: float) -> bd.Wire:
+        peak_hw = 1.0
+        roof_dz = max(1.0, hw - peak_hw)
+        pts_xz = [
+            (btn_cx - hw, z_bot),
+            (btn_cx + hw, z_bot),
+            (btn_cx + hw, z_str_top),
+            (btn_cx + peak_hw, z_str_top + roof_dz),
+            (btn_cx - peak_hw, z_str_top + roof_dz),
+            (btn_cx - hw, z_str_top),
+            (btn_cx - hw, z_bot),
+        ]
+        return bd.Wire(
+            [
+                bd.Edge.make_line((pts_xz[i][0], y_pos, pts_xz[i][1]), (pts_xz[i + 1][0], y_pos, pts_xz[i + 1][1]))
+                for i in range(len(pts_xz) - 1)
+            ]
+        )
+
+    c008_front_button_window = bd.Solid.make_loft(
+        [
+            _btn_win_wire(-64.0, 9.0, 6.2, 16.8),    # Inner aperture: 18.0 mm wide, Z = 6.2..24.8 mm (100% support-free!)
+            _btn_win_wire(-66.5, 9.0, 6.2, 16.8),    # Straight retention collar
+            _btn_win_wire(-74.0, 13.5, 3.2, 17.8),   # Flared outer finger bezel on front -Y wall
+        ],
+        ruled=True,
+    )
+    body = body - a092_seat_cut - a092_plug_alcoves - c008_front_button_window
 
     # 4x Diagonal root-tab rabbet pockets (Z = 0..2.95 mm, 10.6 mm width <= 12 mm bridge limit)
     # + M2.5 tap holes (Ø 2.25 x 6.5 mm into Z = 2.95..9.50 mm solid diagonal root buttresses)
@@ -675,82 +840,90 @@ def build_trunk_base() -> bd.Solid:
         )
         body = body - tab_pocket - tap_hole
 
-    # 3. Top-drop Auger / Clamped Driver Bore & 45° Thrust Seat:
-    #    - Z = 1.20..26.20 mm: N20 (12.8 x 10.8 mm) rectangular pocket + 1.20 mm solid bed floor
-    #    - Z = 24.50..26.00 mm: 45° cone expanding from R = 8.1 to R = 9.60 mm (zero flat step bridge)
-    #    - Z = 26.00..37.20 mm: Ø 19.20 mm (R = 9.60 mm) bore clearing Ø 18.0 mm Motor_Clutch_Driver
-    #    - Z = 37.20 mm: flat 2.20 mm upward thrust shelf (R = 9.60..11.80 mm) for Ø 22.0 mm auger flange
-    #    - Z = 37.20..45.90 mm: 45° expand_cone from R = 11.80 to R = 20.50 mm (parallel 3.4 mm shroud wall)
-    #    - Z = 45.80..167.0 mm: full Ø 41.0 mm upper auger bore + -Y vertical ball flute
+    # 3. Lowered Top-Drop Auger / Clamped Driver Bore & 45° Thrust Seat:
+    #    - Z = 0.00..25.00 mm: lightweight hollow Ø 18.0 mm column core w/ 45° dome beneath motor floor
+    #    - Z = 27.20..53.40 mm: N20 (12.8 x 10.8 x 26.2 mm) rectangular pocket + 2.20 mm solid motor floor
+    #    - Z = 50.50..52.00 mm: 45° transition cone (R = 8.1 -> 9.60 mm)
+    #    - Z = 52.00..63.20 mm: Ø 19.20 mm bore clearing Ø 18.0 mm Motor_Clutch_Driver
+    #    - Z = 63.20 mm: flat 2.20 mm thrust shelf (R = 9.60..11.80 mm) for Ø 22.0 mm auger_lower flange
+    #    - Z = 63.20..71.90 mm: 45° expand_cone from R = 11.80 to R = 20.50 mm
+    #    - Z = 71.80..203.0 mm: full Ø 41.0 mm upper auger bore + SOLID-FLOOR -Y vertical ball flute (Z >= 78.0 mm!)
     r_driver_bore = 9.60
-    r_thrust_outer = 11.80  # Ø 23.60 mm clears CLUTCH_FLANGE_OD = 22.0 mm (R = 11.0 mm) cleanly
+    r_thrust_outer = 11.80
     r_upper_bore = AUGER_BORE_DIA / 2.0  # 20.50 mm
     cone_expand_h = r_upper_bore - r_thrust_outer  # 8.70 mm (45° support-free slope)
+    z_motor_floor = MOTOR_CLUTCH_Z_BASE - 25.00  # 27.20 mm
 
-    la002_transition = bd.Pos(0.0, 0.0, 24.50) * bd.Cone(
+    tower_hollow = (
+        bd.Pos(0.0, 0.0, -0.1)
+        * bd.Cylinder(radius=9.0, height=16.1, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+        + bd.Pos(0.0, 0.0, 16.0)
+        * bd.Cone(bottom_radius=9.0, top_radius=0.5, height=8.5, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    )
+    la002_transition = bd.Pos(0.0, 0.0, MOTOR_CLUTCH_Z_BASE - 1.70) * bd.Cone(
         bottom_radius=8.10,
         top_radius=r_driver_bore,
         height=1.50,
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    driver_bore = bd.Pos(0.0, 0.0, 25.95) * bd.Cylinder(
+    driver_bore = bd.Pos(0.0, 0.0, MOTOR_CLUTCH_Z_BASE - 0.25) * bd.Cylinder(
         radius=r_driver_bore,
         height=11.25,
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    expand_cone = bd.Pos(0.0, 0.0, 37.20) * bd.Cone(
+    expand_cone = bd.Pos(0.0, 0.0, z_shelf) * bd.Cone(
         bottom_radius=r_thrust_outer,
         top_radius=r_upper_bore,
         height=cone_expand_h,
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    upper_bore = bd.Pos(0.0, 0.0, 37.20 + cone_expand_h - 0.1) * bd.Cylinder(
+    upper_bore = bd.Pos(0.0, 0.0, z_shelf + cone_expand_h - 0.1) * bd.Cylinder(
         radius=r_upper_bore,
-        height=TRUNK_SECTION_HEIGHT + TENON_HEIGHT - (37.20 + cone_expand_h) + 2.0,
+        height=TRUNK_BASE_HEIGHT + TENON_HEIGHT - (z_shelf + cone_expand_h) + 2.0,
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
+    # Vertical ball flute starts cleanly on a SOLID FLAT FLOOR at Z = 78.00 mm (Z_rel = 42.00 mm),
+    # 3.78 mm strictly ABOVE auger_lower's full-OD blade start (Z = 74.22 mm) — zero punch-through to vault!
+    z_flute_floor = RETURN_CHUTE_FLUTE_BALL_Z - 12.50  # 78.00 mm
     flute_cutter = _make_vertical_ball_flute_cutter(
-        z_min=44.0,
-        height=TRUNK_SECTION_HEIGHT + TENON_HEIGHT - 44.0 + 2.0,
-    ) + (
-        bd.Pos(0.0, -AUGER_BALL_ORBIT_R, 38.0)
-        * bd.Cone(
-            bottom_radius=AUGER_FLUTE_R - 6.0,
-            top_radius=AUGER_FLUTE_R,
-            height=6.0,
-            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-        )
+        z_min=z_flute_floor,
+        height=TRUNK_BASE_HEIGHT + TENON_HEIGHT - z_flute_floor + 2.0,
     )
-    body = body - la002_transition - driver_bore - expand_cone - upper_bore - flute_cutter
+    body = body - tower_hollow - la002_transition - driver_bore - expand_cone - upper_bore - flute_cutter
 
-    # N20 motor pocket (Z = 1.20..26.40 mm) + -Y side wire tunnel (Z = 3.20..11.20 mm + 45° gable roof)
-    la002_pocket = bd.Pos(0.0, 0.0, 1.20) * bd.Box(
+    # N20 motor pocket (Z = 27.20..53.40 mm) + -Y 45°-gabled wire exit tunnel into upper vault
+    la002_pocket = bd.Pos(0.0, 0.0, z_motor_floor) * bd.Box(
         LA002_N20_POCKET_X + 0.4,  # 12.8 mm
         LA002_N20_POCKET_Y + 0.4,  # 10.8 mm
-        LA002_N20_POCKET_Z + 0.2,  # 26.2 mm height (Z = 1.20..27.40 mm, merges into transition cone)
+        LA002_N20_POCKET_Z + 0.2,  # 26.2 mm height
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    la002_wire_chase = bd.Pos(0.0, -7.2, 1.20) * bd.Box(
+    la002_wire_chase = bd.Pos(0.0, -7.2, z_motor_floor) * bd.Box(
         6.5,
         5.0,
         11.0,
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
     motor_wire_pts = [
-        (-4.0, 3.20),
-        (4.0, 3.20),
-        (4.0, 11.20),
-        (0.8, 14.40),
-        (-0.8, 14.40),
-        (-4.0, 11.20),
-        (-4.0, 3.20),
+        (-4.0, z_motor_floor),
+        (4.0, z_motor_floor),
+        (4.0, z_motor_floor + 9.0),
+        (0.8, z_motor_floor + 12.2),
+        (-0.8, z_motor_floor + 12.2),
+        (-4.0, z_motor_floor + 9.0),
+        (-4.0, z_motor_floor),
     ]
+
     def _motor_wire_wire(y_pos: float) -> bd.Wire:
-        return bd.Wire([
-            bd.Edge.make_line((motor_wire_pts[i][0], y_pos, motor_wire_pts[i][1]),
-                              (motor_wire_pts[i + 1][0], y_pos, motor_wire_pts[i + 1][1]))
-            for i in range(len(motor_wire_pts) - 1)
-        ])
+        return bd.Wire(
+            [
+                bd.Edge.make_line(
+                    (motor_wire_pts[i][0], y_pos, motor_wire_pts[i][1]),
+                    (motor_wire_pts[i + 1][0], y_pos, motor_wire_pts[i + 1][1]),
+                )
+                for i in range(len(motor_wire_pts) - 1)
+            ]
+        )
 
     motor_wire_tunnel = bd.Solid.make_loft(
         [_motor_wire_wire(-4.5), _motor_wire_wire(-16.0)],
@@ -758,86 +931,109 @@ def build_trunk_base() -> bd.Solid:
     )
     body = body - la002_pocket - la002_wire_chase - motor_wire_tunnel
 
-    # 4. Front vertical gothic-arched viewing window slot (Z = 82..136 mm along -Y)
-    #    + Lower Ball Return Intake Portal along -Y
-    view_slot = _make_arched_viewing_window_cutter(z_min=82.0, straight_h=47.0)
-    p_in_outer = bd.Vector(0.0, -45.5, 56.3)
-    p_in_inner = bd.Vector(0.0, -AUGER_BALL_ORBIT_R, 52.0)
+    # 4. Front vertical gothic-arched viewing window slot (Z = 118..174 mm along -Y)
+    #    + Tangential +X Side-Entry Intake Chute along phi = 20.0° (trunk mouth at theta = -48.9°,
+    #      leaving the ENTIRE front -Y and left -X flute walls 100% solid and unbroken!)
+    view_slot = _make_arched_viewing_window_cutter(z_min=82.0 + rz, straight_h=47.0)
+    phi_in = math.radians(RETURN_CHUTE_APPROACH_PHI_DEG)
+    tan_in = math.tan(math.radians(RETURN_CHUTE_CHUTE_SLOPE_DEG))
+    s_cut_out = 44.0
+    p_in_outer = bd.Vector(
+        s_cut_out * math.cos(phi_in),
+        -AUGER_BALL_ORBIT_R - s_cut_out * math.sin(phi_in),
+        RETURN_CHUTE_FLUTE_BALL_Z + s_cut_out * tan_in,
+    )
+    p_in_inner = bd.Vector(0.0, -AUGER_BALL_ORBIT_R, RETURN_CHUTE_FLUTE_BALL_Z)
     in_vec = p_in_inner - p_in_outer
     in_plane = bd.Plane(origin=p_in_outer, z_dir=in_vec.normalized())
+    # 45° upward inner ceiling relief (s = 22 -> 0 mm, Z = +5 -> +27 mm above ball center)
+    # guarantees zero entry-roof pinching across all auger phases (0..360°) and speeds (45..150 RPM)!
+    p_rel_0 = bd.Vector(
+        22.0 * math.cos(phi_in),
+        -AUGER_BALL_ORBIT_R - 22.0 * math.sin(phi_in),
+        RETURN_CHUTE_FLUTE_BALL_Z + 5.0,
+    )
+    p_rel_1 = bd.Vector(0.0, -AUGER_BALL_ORBIT_R, RETURN_CHUTE_FLUTE_BALL_Z + 27.0)
+    rel_vec = p_rel_1 - p_rel_0
+    rel_plane = bd.Plane(origin=p_rel_0, z_dir=rel_vec.normalized())
+    # Support-free 45° gable peak along the intake mouth top so outer trunk wall prints with zero bridging
     intake_chute = (
-        (bd.Pos(p_in_inner.X, p_in_inner.Y, p_in_inner.Z) * bd.Sphere(radius=13.75))
+        (bd.Pos(p_in_inner.X, p_in_inner.Y, p_in_inner.Z) * bd.Sphere(radius=13.55))
         + (
             in_plane
-            * bd.Cone(
-                bottom_radius=16.40,
-                top_radius=13.75,
+            * bd.Cylinder(
+                radius=13.55,
                 height=in_vec.length,
                 align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
             )
         )
         + (
-            bd.Pos(0.0, -27.5, 67.5)
-            * bd.Cone(
-                bottom_radius=6.5,
-                top_radius=1.5,
-                height=5.0,
+            rel_plane
+            * bd.Cylinder(
+                radius=13.55,
+                height=rel_vec.length,
                 align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
             )
         )
     )
     body = body - view_slot - intake_chute
 
-    # 5. Rear (-X, 180°) Single-Cable 12V DC Barrel Jack Port (DC-099):
-    #    - Outer Ø 16.0 mm spotface with 45° self-supporting gable roof stopping at X = -71.30 mm,
-    #      leaving an exact 3.80 mm thick M11x0.75 bulkhead against the Ø 135.0 mm vault wall (X = -67.50 mm)
-    #    - Center Ø 11.40 mm bore (R = 5.70 mm) along +X at Y = 0.0, Z = 10.0 mm
+    # 5. Rear (-X, 180°) Single-Cable 12V DC Barrel Jack Port (DC-099) + 4x Cooling Vents + Track LED Wire Portal:
     r_dc_jack = DC_BARREL_JACK_BORE_DIA / 2.0  # 5.70 mm
     dc_jack_bore = (
         bd.Plane(origin=(-76.0, 0.0, DC_BARREL_JACK_Z_CENTER), z_dir=(1.0, 0.0, 0.0))
         * bd.Cylinder(
             radius=r_dc_jack,
-            height=11.0,  # X = -76.0..-65.0 mm cleanly pierces X = -71.30..-67.50 bulkhead
+            height=11.0,
             align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
         )
     )
-    r_sf = 8.00  # Ø 16.0 mm outer spotface for DC-099 bezel/washer
+    r_sf = 8.00
     sf_pts: list[tuple[float, float]] = []
-    for deg_a in range(45, -226, -15):  # Lower/side circular arc from +45° clockwise to +135°
+    for deg_a in range(45, -226, -15):
         ra = math.radians(deg_a)
         sf_pts.append((r_sf * math.cos(ra), DC_BARREL_JACK_Z_CENTER + r_sf * math.sin(ra)))
-    # 45° gable roof peak above (-5.657, +15.657) to (+5.657, +15.657) with 1.6 mm flat apex
     sf_pts.append((-0.80, DC_BARREL_JACK_Z_CENTER + r_sf * math.sin(math.radians(45.0)) + 4.857))
     sf_pts.append((0.80, DC_BARREL_JACK_Z_CENTER + r_sf * math.sin(math.radians(45.0)) + 4.857))
     sf_pts.append(sf_pts[0])
+
     def _sf_wire(x_pos: float) -> bd.Wire:
         return bd.Wire(
-            [bd.Edge.make_line((x_pos, sf_pts[i][0], sf_pts[i][1]), (x_pos, sf_pts[i + 1][0], sf_pts[i + 1][1]))
-             for i in range(len(sf_pts) - 1)]
+            [
+                bd.Edge.make_line((x_pos, sf_pts[i][0], sf_pts[i][1]), (x_pos, sf_pts[i + 1][0], sf_pts[i + 1][1]))
+                for i in range(len(sf_pts) - 1)
+            ]
         )
 
-    dc_spotface = bd.Solid.make_loft([_sf_wire(-75.0), _sf_wire(-71.60)], ruled=True)  # -71.60..-67.80 = 3.80 mm!
+    dc_spotface = bd.Solid.make_loft([_sf_wire(-75.0), _sf_wire(-71.60)], ruled=True)
     dc_inner_nut_seat = bd.Solid.make_loft([_sf_wire(-67.80), _sf_wire(-62.50)], ruled=True)
     body = body - dc_spotface - dc_inner_nut_seat - dc_jack_bore
 
-    # 6. Integrated Root-Flare Holster Socket for Magic_LED_Wand at theta = +30°
+    # 4x Support-free 45° gable cooling vents around the straight-walled pedestal (avoiding front -Y button & roots)
+    for vent_deg in (0.0, 90.0, 162.0, 198.0):
+        body = body - _make_gable_wall_slot(vent_deg, z_bot=9.0, straight_h=8.0, width=12.0)
+
+    # Dedicated support-free 45°-gabled Track Pebble LED wire entry portal at -35° (325°) into straight vault
+    body = body - _make_gable_wall_slot(325.0, z_bot=33.0, straight_h=7.0, width=10.0)
+
+    # 6. Integrated Root-Flare Holster Socket for Magic_LED_Wand at theta = +30° (raised onto integrated pedestal)
     wand_boss = bd.Pos(wand_x, wand_y, 0.0) * bd.Cylinder(
         radius=9.5,
-        height=27.0,
+        height=32.0 + rz,  # Z = 0..68.0 mm
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    wand_bore = bd.Pos(wand_x, wand_y, 5.5) * bd.Cylinder(
+    wand_bore = bd.Pos(wand_x, wand_y, 5.5 + rz) * bd.Cylinder(
         radius=6.0,
-        height=22.5,
+        height=27.5,  # Z = 41.5..69.0 mm
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    wand_bore_floor = bd.Pos(wand_x, wand_y, 1.5) * bd.Cone(
+    wand_bore_floor = bd.Pos(wand_x, wand_y, 1.5 + rz) * bd.Cone(
         bottom_radius=2.0,
         top_radius=6.0,
         height=4.0,
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    wand_bore_chamfer = bd.Pos(wand_x, wand_y, 25.8) * bd.Cone(
+    wand_bore_chamfer = bd.Pos(wand_x, wand_y, 30.8 + rz) * bd.Cone(
         bottom_radius=6.0,
         top_radius=7.4,
         height=1.4,
@@ -845,25 +1041,25 @@ def build_trunk_base() -> bd.Solid:
     )
     body = (body + wand_boss) - wand_bore - wand_bore_floor - wand_bore_chamfer
 
-    # 7. Cut 150° Connector-Pass-Through wire conduit along trunk wall
-    body = _cut_rear_wire_conduit(body, TRUNK_SECTION_HEIGHT, is_base=True)
+    # 7. Cut 150° Connector-Pass-Through wire conduit along trunk wall (Z = 86..201 mm open + vault drop)
+    body = _cut_rear_wire_conduit(body, TRUNK_BASE_HEIGHT, is_base=True)
 
     # 8. Cut 60-degree helical female dovetail sockets (stations 1..26 at Z_offset = -33.5 mm)
     body = _cut_helical_dovetails_for_section(
         body,
         z_section_min=0.0,
-        z_section_max=TRUNK_SECTION_HEIGHT,
-        local_z_min_safe=40.0,
-        local_z_max_safe=TRUNK_SECTION_HEIGHT - DOVETAIL_SLOT_H - 4.0,
+        z_section_max=TRUNK_BASE_HEIGHT,
+        local_z_min_safe=40.0 + rz,
+        local_z_max_safe=TRUNK_BASE_HEIGHT - DOVETAIL_SLOT_H - 4.0,
     )
 
     # 8b. Front (-Y) vertical elevation ruler ticks alongside viewing window
     body = _cut_front_elevation_ruler_for_section(
-        body, z_section_min=0.0, local_z_min=92.0, local_z_max=132.0
+        body, z_section_min=-rz, local_z_min=92.0 + rz, local_z_max=132.0 + rz
     )
 
     # 9. Engrave hidden assembly number "1" on top rim of male tenon
-    num_1 = bd.Pos(0.0, 23.9, TRUNK_SECTION_HEIGHT + TENON_HEIGHT) * make_engraved_label_solid(
+    num_1 = bd.Pos(0.0, 23.9, TRUNK_BASE_HEIGHT + TENON_HEIGHT) * make_engraved_label_solid(
         "1", char_h=4.4, depth=0.85
     )
     body = body - num_1
@@ -1070,11 +1266,12 @@ def build_trunk_mid() -> bd.Solid:
     view_slot = _make_arched_viewing_window_cutter(z_min=28.0, straight_h=87.0)
     body = body - view_slot
 
-    # 60-degree helical female dovetail sockets for global Z in [150, 300)
+    # 60-degree helical female dovetail sockets for global Z in [TRUNK_MID_Z_BASE, TRUNK_TOP_Z_BASE)
+    # (exact same local Z heights as before -> trunk_mid stays 100% bit-for-bit identical!)
     body = _cut_helical_dovetails_for_section(
         body,
-        z_section_min=TRUNK_SECTION_HEIGHT,
-        z_section_max=2.0 * TRUNK_SECTION_HEIGHT,
+        z_section_min=TRUNK_MID_Z_BASE,
+        z_section_max=TRUNK_TOP_Z_BASE,
         local_z_min_safe=TENON_HEIGHT + 8.0,
         local_z_max_safe=TRUNK_SECTION_HEIGHT - DOVETAIL_SLOT_H - 8.0,
     )
@@ -1115,7 +1312,7 @@ def build_trunk_top() -> bd.Solid:
     body = body - socket_cutter
 
     # Flat unpinned horizontal cradle shelf beneath track_seg_14's 1710° spout collar (inboard solid shoulder)
-    top_feeder_local_z = (HELIX_Z_END + TOP_FEEDER_RISE_Z) - 2.0 * TRUNK_SECTION_HEIGHT  # 125.0 mm
+    top_feeder_local_z = (HELIX_Z_END + TOP_FEEDER_RISE_Z) - TRUNK_TOP_Z_BASE  # 125.0 mm (unchanged!)
     z_shelf_top = top_feeder_local_z + TRACK_BASE_Y - 1.15  # 108.35 mm (clears sloped -X seg_14 downhill ramp by >=0.17 mm)
     z_shelf_bot = z_shelf_top - 10.35  # 99.0 mm (45° underside gusset from Y=-33.0 out to Y=-42.5)
     shelf_pts = [
@@ -1180,7 +1377,7 @@ def build_trunk_top() -> bd.Solid:
     )
     swept_thetas = [1710.0 - 10.0 * idx for idx in range(7)]  # 1710° -> 1650°
     swept_pts = [
-        closed_loop_track_point(th) + bd.Vector(0.0, 0.0, 5.83 - 2.0 * TRUNK_SECTION_HEIGHT)
+        closed_loop_track_point(th) + bd.Vector(0.0, 0.0, 5.83 - TRUNK_TOP_Z_BASE)
         for th in swept_thetas
     ]
     for i in range(len(swept_pts) - 1):
@@ -1214,8 +1411,8 @@ def build_trunk_top() -> bd.Solid:
     # 60-degree helical female dovetail sockets (including b25 at 1500° and b26 at 1560°)
     body = _cut_helical_dovetails_for_section(
         body,
-        z_section_min=2.0 * TRUNK_SECTION_HEIGHT,
-        z_section_max=3.0 * TRUNK_SECTION_HEIGHT,
+        z_section_min=TRUNK_TOP_Z_BASE,
+        z_section_max=TRUNK_TOTAL_HEIGHT,
         local_z_min_safe=TENON_HEIGHT + 8.0,
         local_z_max_safe=TRUNK_SECTION_HEIGHT - DOVETAIL_SLOT_H - 12.0,
     )

@@ -18,12 +18,12 @@ Notice that gates **`G1`, `G2`, `G3`, and `G4`** all lie directly on the **front
 
 | Timing Gate | Track Segment & Position | Helix Angle (`θ`) | Elevation (`Z`) | Cumulative Vertical Drop (`Δh` from `G0`) | True 3D Spiral Distance (`s` from `G0`) |
 | :---: | :--- | :---: | :---: | :---: | :---: |
-| **`G0`** | [`track_seg_14_top_entry`](../output/track_seg_14_top_entry.stl) *(Top Release Gate)* | `1605.0°` | `414.71 mm` | `0.00 mm` | `0.00 mm` |
-| **`G1`** | [`track_seg_12`](../output/track_seg_12.stl) *(Turn 1 Front `-Y` Spine)* | `1350.0°` | `358.75 mm` | `55.96 mm` | `305.79 mm` |
-| **`G2`** | [`track_seg_09`](../output/track_seg_09.stl) *(Turn 2 Front `-Y` Spine)* | `990.0°` | `279.75 mm` | `134.96 mm` | `837.40 mm` |
-| **`G3`** | [`track_seg_06`](../output/track_seg_06.stl) *(Turn 3 Front `-Y` Spine)* | `630.0°` | `200.75 mm` | `213.96 mm` | `1,486.55 mm` |
-| **`G4`** | [`track_seg_03`](../output/track_seg_03.stl) *(Turn 4 Front `-Y` Spine)* | `270.0°` | `121.75 mm` | `292.96 mm` | `2,253.58 mm` |
-| **`G5`** | [`track_seg_01`](../output/track_seg_01.stl) *(Bottom Finish Gate)* | `15.0°` | `65.79 mm` | `348.92 mm` | `2,868.34 mm` |
+| **`G0`** | [`track_seg_14_top_entry`](../output/track_seg_14_top_entry.stl) *(Top Release Gate)* | `1605.0°` | `450.71 mm` | `0.00 mm` | `0.00 mm` |
+| **`G1`** | [`track_seg_12`](../output/track_seg_12.stl) *(Turn 1 Front `-Y` Spine)* | `1350.0°` | `394.75 mm` | `55.96 mm` | `305.79 mm` |
+| **`G2`** | [`track_seg_09`](../output/track_seg_09.stl) *(Turn 2 Front `-Y` Spine)* | `990.0°` | `315.75 mm` | `134.96 mm` | `837.40 mm` |
+| **`G3`** | [`track_seg_06`](../output/track_seg_06.stl) *(Turn 3 Front `-Y` Spine)* | `630.0°` | `236.75 mm` | `213.96 mm` | `1,486.55 mm` |
+| **`G4`** | [`track_seg_03`](../output/track_seg_03.stl) *(Turn 4 Front `-Y` Spine)* | `270.0°` | `157.75 mm` | `292.96 mm` | `2,253.58 mm` |
+| **`G5`** | [`track_seg_01`](../output/track_seg_01.stl) *(Bottom Finish Gate)* | `15.0°` | `101.79 mm` | `348.92 mm` | `2,868.34 mm` |
 
 ---
 

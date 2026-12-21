@@ -7,7 +7,7 @@
 
 <!-- TODO: add photo/GIF of the finished build -->
 
-A motorized, closed-loop kinetic marble run sculpture (~527 mm tall × ~336 mm base diameter) celebrating Isaac Newton's **Grav-Mass Day** (December 25) and the Solar System. Engineered for 4-color multi-material 3D printing on the **Snapmaker U1** (`270 × 270 × 270 mm` build volume), this model lifts `Ø 25.0 mm` glowing crimson apple marbles up a two-stage internal Archimedes screw auger inside a bark-textured hollow tree trunk, discharges them beneath an illuminated sculpted Heart-Shaped Red Apple Topper, and cascades them down a `4.5`-turn conical emerald-green helical track past **8 multi-color, magnetically-lit Solar System planets**.
+A motorized, closed-loop kinetic marble run sculpture (~563 mm tall × ~336 mm base diameter) celebrating Isaac Newton's **Grav-Mass Day** (December 25) and the Solar System. Engineered for 4-color multi-material 3D printing on the **Snapmaker U1** (`270 × 270 × 270 mm` build volume), this model lifts `Ø 25.0 mm` glowing crimson apple marbles up a two-stage internal Archimedes screw auger inside a bark-textured hollow tree trunk, discharges them beneath an illuminated sculpted Heart-Shaped Red Apple Topper, and cascades them down a `4.5`-turn conical emerald-green helical track past **8 multi-color, magnetically-lit Solar System planets**.
 
 ---
 

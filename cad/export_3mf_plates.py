@@ -56,11 +56,17 @@ from track import (
 from trunk import build_all_trunk_parts
 from common_params import (
     AUGER_HALF_HEIGHT,
+    AUGER_LOWER_Z_BASE,
+    AUGER_UPPER_Z_BASE,
+    BASE_VAULT_RISER_Z,
     HELIX_PITCH,
     HELIX_TOTAL_DEG,
     TRACK_SEGMENT_ARC_DEG,
+    TRUNK_MID_Z_BASE,
     TRUNK_OUTER_R,
     TRUNK_SECTION_HEIGHT,
+    TRUNK_TOP_Z_BASE,
+    TRUNK_TOTAL_HEIGHT,
     helix_point,
     helix_radius,
     helix_section_plane,
@@ -1099,17 +1105,17 @@ def build_and_export_full_assembly(
             s_moved.label = base_label
             assembly_solids.append(s_moved)
 
-    # 1. Stack the 3 Trunk sections (Z = 0, 150, 300 mm)
+    # 1. Stack the 3 Trunk sections (Z = 0, TRUNK_MID_Z_BASE=186, TRUNK_TOP_Z_BASE=336 mm)
     _add_placed(prebuilt_parts["trunk_base"], bd.Location((0, 0, 0)), "asm_trunk_base", "#4A2F1D")
     _add_placed(
         prebuilt_parts["trunk_mid"],
-        bd.Location((0, 0, TRUNK_SECTION_HEIGHT)),
+        bd.Location((0, 0, TRUNK_MID_Z_BASE)),
         "asm_trunk_mid",
         "#4A2F1D",
     )
     _add_placed(
         prebuilt_parts["trunk_top"],
-        bd.Location((0, 0, 2.0 * TRUNK_SECTION_HEIGHT)),
+        bd.Location((0, 0, TRUNK_TOP_Z_BASE)),
         "asm_trunk_top",
         "#4A2F1D",
     )
@@ -1123,9 +1129,9 @@ def build_and_export_full_assembly(
     conduit_rad = math.radians(WIRE_CONDUIT_ANGLE_DEG)
     conduit_r = TRUNK_OUTER_R + 1.25
     for s_key, z_c in (
-        ("Conduit_Cover_Strip_Base", 100.0),
-        ("Conduit_Cover_Strip_Mid", 225.0),
-        ("Conduit_Cover_Strip_Top", 375.0),
+        ("Conduit_Cover_Strip_Base", 100.0 + BASE_VAULT_RISER_Z),
+        ("Conduit_Cover_Strip_Mid", 225.0 + BASE_VAULT_RISER_Z),
+        ("Conduit_Cover_Strip_Top", 375.0 + BASE_VAULT_RISER_Z),
     ):
         if s_key in prebuilt_parts:
             strip_pl = bd.Plane(
@@ -1145,11 +1151,16 @@ def build_and_export_full_assembly(
             )
 
     # 2. Place internal Archimedes Auger Screw halves inside the trunk bore
-    #    (resting on the Z = 37.20 mm thrust ledge with 1.02 mm air gap above Motor_Clutch_Driver)
-    _add_placed(prebuilt_parts["auger_lower"], bd.Location((0, 0, 37.22)), "asm_auger_lower", "#D4AF37")
+    #    (resting on the Z = AUGER_THRUST_SHELF_Z thrust ledge with air gap above Motor_Clutch_Driver)
+    _add_placed(
+        prebuilt_parts["auger_lower"],
+        bd.Location((0, 0, AUGER_LOWER_Z_BASE)),
+        "asm_auger_lower",
+        "#D4AF37",
+    )
     _add_placed(
         prebuilt_parts["auger_upper"],
-        bd.Location((0, 0, 37.22 + AUGER_HALF_HEIGHT + 0.1)),
+        bd.Location((0, 0, AUGER_UPPER_Z_BASE)),
         "asm_auger_upper",
         "#D4AF37",
     )
@@ -1169,17 +1180,17 @@ def build_and_export_full_assembly(
         seg.label = f"asm_{name}"
         assembly_solids.append(seg)
 
-    # 4. Place Golden Apple Topper (T1/T4 PLA) & Standalone Teal PETG Leaf on top of the trunk (Z = 450 mm)
+    # 4. Place Golden Apple Topper (T1/T4 PLA) & Standalone Teal PETG Leaf on top of the trunk (Z = TRUNK_TOTAL_HEIGHT)
     _add_placed(
         prebuilt_parts["golden_apple_topper"],
-        bd.Location((0, 0, 3.0 * TRUNK_SECTION_HEIGHT)),
+        bd.Location((0, 0, TRUNK_TOTAL_HEIGHT)),
         "asm_golden_apple_topper",
         "#C41E3A",
     )
     leaf_asm = build_apple_green_leaf(orient_for_print=False)
     _add_placed(
         leaf_asm,
-        bd.Location((0, 0, 3.0 * TRUNK_SECTION_HEIGHT)),
+        bd.Location((0, 0, TRUNK_TOTAL_HEIGHT)),
         "asm_apple_green_leaf",
         "#00A86B",
     )
@@ -1198,11 +1209,11 @@ def build_and_export_full_assembly(
         )
 
     # 6. Place Star-Tipped Magic LED Wand standing upright inside the +30° Root-Flare Holster
-    #    Socket on trunk_base (holster center X = +45.03, Y = +26.00, Z_floor = 5.50 mm)
+    #    Socket on trunk_base (holster center X = +45.03, Y = +26.00, Z_floor = 5.50 + BASE_VAULT_RISER_Z)
     if "Magic_LED_Wand" in prebuilt_parts:
         _add_placed(
             prebuilt_parts["Magic_LED_Wand"],
-            bd.Location((48.03, 26.00, 59.10), (0.0, -90.0, 0.0)),
+            bd.Location((48.03, 26.00, 59.10 + BASE_VAULT_RISER_Z), (0.0, -90.0, 0.0)),
             "asm_Magic_LED_Wand",
             "#D4AF37",
         )

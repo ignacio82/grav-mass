@@ -176,19 +176,24 @@ CROWN_SOCKET_DEPTH = 4.6                    # 4.6 mm vertical socket engagement 
 # ---------------------------------------------------------------------------
 # Trunk, Hollow Root Vault, Snap-In Cradles & Connector-Pass-Through Conduit
 # ---------------------------------------------------------------------------
-TRUNK_TOTAL_HEIGHT = 450.0
+BASE_VAULT_RISER_Z = 36.0                   # Integrated +36 mm straight-walled Ø 135 mm electronics vault in trunk_base
 TRUNK_NUM_SECTIONS = 3
-TRUNK_SECTION_HEIGHT = 150.0                # 3 x 150 mm = 450 mm total vertical trunk height
+TRUNK_SECTION_HEIGHT = 150.0                # Standard section height for trunk_mid & trunk_top (unchanged!)
+TRUNK_BASE_HEIGHT = TRUNK_SECTION_HEIGHT + BASE_VAULT_RISER_Z  # 186.0 mm (+ 15 mm tenon = 201.0 mm)
+TRUNK_MID_Z_BASE = TRUNK_BASE_HEIGHT                           # 186.0 mm
+TRUNK_TOP_Z_BASE = TRUNK_BASE_HEIGHT + TRUNK_SECTION_HEIGHT    # 336.0 mm
+TRUNK_TOTAL_HEIGHT = TRUNK_BASE_HEIGHT + 2.0 * TRUNK_SECTION_HEIGHT  # 486.0 mm total vertical trunk height
 TRUNK_OUTER_DIA = 68.0
 TRUNK_OUTER_R = TRUNK_OUTER_DIA / 2.0       # 34.0 mm outer radius (houses Ø41 bore + Ø26.6 ball lift flute)
 TRUNK_BASE_FLANGE_DIA = 185.0               # Ø 185.0 mm diagonal root-tip footprint (150x150 mm cardinal AABB)
 TRUNK_BASE_FLANGE_R = TRUNK_BASE_FLANGE_DIA / 2.0
-TRUNK_FLARE_HEIGHT = 50.0
+TRUNK_FLARE_HEIGHT = 50.0 + BASE_VAULT_RISER_Z
 
 ROOT_VAULT_CLEAR_DIA = 135.0                # Ø 135.0 mm internal clear electronics vault diameter
 ROOT_VAULT_CLEAR_R = ROOT_VAULT_CLEAR_DIA / 2.0
-ROOT_VAULT_CLEAR_H = 50.0                   # 50.0 mm tall internal electronics vault beneath bulkhead
-ROOT_VAULT_MIN_SLACK_VOL_MM3 = 150_000.0    # >= 150,000 mm³ (150 cm³) unobstructed Cable Slack Dump Zone
+ROOT_VAULT_STRAIGHT_H = 12.0 + BASE_VAULT_RISER_Z  # 48.0 mm tall straight-walled Ø 135 mm lower vault
+ROOT_VAULT_CLEAR_H = 50.0 + BASE_VAULT_RISER_Z     # 86.0 mm total vaulted height beneath bulkhead
+ROOT_VAULT_MIN_SLACK_VOL_MM3 = 500_000.0    # >= 500,000 mm³ (500 cm³) unobstructed Cable & Fuse Vault Volume
 MOTOR_SHROUD_OD = 28.0                      # Ø 28.0 mm protective cylindrical shroud around motor & clutch
 
 ATOM_LITE_CRADLE_X = 24.5                   # 24.5 x 24.5 x 10.6 mm M5Stack ATOM Lite (C008) snap-in cradle
@@ -254,7 +259,13 @@ BRACKET_STATION_COUNT = 26                  # 26 stations (60°..1560°) support
 # Auger Parameters
 # ---------------------------------------------------------------------------
 AUGER_FLIGHT_THICKNESS = 2.4
-AUGER_HALF_HEIGHT = 198.0                   # Two halves (2 x 198 = 396 mm, Z = 37.22..433.32 mm below Z=450 Lamp Puck)
+AUGER_HALF_HEIGHT = 198.0                   # Upper half height (unchanged! Z = 271.32..469.32 mm)
+AUGER_LOWER_EXTRA_BOTTOM = 10.0             # Lowered 10.0 mm into integrated vault tower so full-OD blade starts below intake
+AUGER_LOWER_HEIGHT = AUGER_HALF_HEIGHT + AUGER_LOWER_EXTRA_BOTTOM  # 208.0 mm (phase-matched to unchanged auger_upper!)
+MOTOR_CLUTCH_Z_BASE = BASE_VAULT_RISER_Z + 26.20 - AUGER_LOWER_EXTRA_BOTTOM  # 52.20 mm (N20 pocket Z = 27.20..52.20 mm)
+AUGER_THRUST_SHELF_Z = BASE_VAULT_RISER_Z + 37.20 - AUGER_LOWER_EXTRA_BOTTOM  # 63.20 mm
+AUGER_LOWER_Z_BASE = AUGER_THRUST_SHELF_Z + 0.02                               # 63.22 mm (top lands at Z = 271.22 mm)
+AUGER_UPPER_Z_BASE = AUGER_LOWER_Z_BASE + AUGER_LOWER_HEIGHT + 0.10            # 271.32 mm
 AUGER_HEX_ACROSS_FLATS = 5.0
 AUGER_HEX_HEIGHT = 10.0
 N20_DSHAFT_DIA = 3.0
@@ -292,14 +303,24 @@ PLANET_ANCHOR_DEGS: tuple[float, ...] = (1590.0, 1320.0, 1080.0, 840.0, 600.0, 4
 # ---------------------------------------------------------------------------
 HELIX_TOTAL_DEG = HELIX_TURNS * 360.0       # 1620.0 degrees
 HELIX_TOTAL_HEIGHT = HELIX_TURNS * HELIX_PITCH  # 355.5 mm
-HELIX_Z_START = 62.5                        # Bottom track height at theta=0° (Z_marble = 69.3 mm)
-HELIX_Z_END = HELIX_Z_START + HELIX_TOTAL_HEIGHT  # 418.0 mm at theta=1620° (below Z=450 topper rim)
+HELIX_Z_START = 62.5 + BASE_VAULT_RISER_Z   # 98.5 mm bottom track height at theta=0° (Z_rel = 62.5 mm)
+HELIX_Z_END = HELIX_Z_START + HELIX_TOTAL_HEIGHT  # 454.0 mm at theta=1620° (below Z=486 topper rim)
 
 # Closed-loop spiral extensions:
-#   - Bottom Return Collector & Queueing Ramp: theta = 0.0° (R=145, Z=62.5) -> -90.0° (-Y axis, R=42.0, Z=48.5)
-#   - Topper-to-Track Enclosed Catch Basin   : theta = 1710.0° (-Y, R=47.0, Z=425.0) -> 1620.0° (-X, R=60, Z=418.0)
-RETURN_CHUTE_END_DEG = -90.0
-RETURN_CHUTE_END_R = 42.0
+#   - Bottom Return Collector & Tangential +X Intake Chute:
+#       theta = 14.0° (X=140.0, Y=34.9, Z_rel=65.57) -> C1 cubic Hermite curve -> straight phi=20.0°
+#       tangential +X entry at RETURN_CHUTE_END_DEG (-50.0°, trunk mouth (22.38, -25.65)) into
+#       (0.0, -17.5, Z_ball=90.50 mm / Z_floor=78.00 mm), leaving the -Y & -X flute walls 100% solid!
+#   - Topper-to-Track Enclosed Catch Basin:
+#       theta = 1710.0° (-Y, R=47.0, Z_rel=425.0) -> 1620.0° (-X, R=60, Z_rel=418.0)
+RETURN_CHUTE_END_DEG = -50.0
+RETURN_CHUTE_APPROACH_PHI_DEG = 20.0
+RETURN_CHUTE_STRAIGHT_JOIN_S = 39.82        # 23.82 mm to R=34 trunk wall + 16.0 mm straight lead-in
+RETURN_CHUTE_TRUNK_MOUTH_S = 23.82          # Exact intersection distance from (0, -17.5) to R=34.0 mm trunk wall
+RETURN_CHUTE_FLUTE_BALL_Z = BASE_VAULT_RISER_Z + 54.50  # 90.50 mm ball center at (0, -17.5) -> floor Z=78.00 mm
+RETURN_CHUTE_FLUTE_TRACK_Z = RETURN_CHUTE_FLUTE_BALL_Z - 5.8274  # 84.6726 mm track datum at flute center
+RETURN_CHUTE_CHUTE_SLOPE_DEG = 6.5          # 6.5° steep downhill straight feed kick into auger flute
+RETURN_CHUTE_END_R = 34.0                   # Trunk exit radius at tangential mouth (22.38, -25.65)
 RETURN_CHUTE_DROP_Z = 14.0
 
 TOP_FEEDER_START_DEG = 1710.0
@@ -361,29 +382,82 @@ def helix_section_plane(theta_deg: float, scarf_tilt_deg: float = 0.0) -> bd.Pla
     return bd.Plane(origin=pt, x_dir=r_dir, z_dir=z_norm)
 
 
+def _bottom_return_curve_xy_and_z(theta_deg: float) -> tuple[float, float, float]:
+    """Evaluate C1-smooth cubic Hermite bottom return curve + straight tangential +X entry
+    for `theta_deg < 14.0°` down to `RETURN_CHUTE_END_DEG = -50.0°` (and linear extrapolation
+    past `-50.0°` directly into the vertical flute center `(0.0, -17.5)` along `phi = 20.0°`).
+
+    Parametric mapping:
+      - `theta in [14.0°, -40.0°]` (`u in [0.0, 1.0]`): C1 cubic Hermite from `helix_point(14.0°)`
+        with downhill tangent `m0 = 150.0` to `P1` (at `s = 39.82 mm` from `(0, -17.5)` along `phi=20°`)
+        with tangent `m1 = 170.0` (`arc_len = 148.1 mm`, `min_Rcurv = 45.7 mm`, continuous `>= 5.0°` drop).
+      - `theta in [-40.0°, -50.0°]` (and `< -50.0°`): Straight tangential `+X` approach along `phi = 20.0°`
+        from `s = 39.82 mm` through trunk mouth `s = 23.82 mm` (`theta = -50.0°`) into `(0, -17.5)`
+        at `6.5°` downhill slope (`Z_ball_center = 90.50 mm` / `Z_floor = 78.00 mm`).
+    """
+    t_bot_start = 14.0
+    t_join_deg = -40.0
+    phi = math.radians(RETURN_CHUTE_APPROACH_PHI_DEG)
+    c_phi, s_phi = math.cos(phi), math.sin(phi)
+    tan_chute = math.tan(math.radians(RETURN_CHUTE_CHUTE_SLOPE_DEG))
+
+    # Straight section endpoints in XY and Z (track datum Z = ball_center_Z - 5.8274)
+    s_join = RETURN_CHUTE_STRAIGHT_JOIN_S  # 39.82 mm
+    s_mouth = RETURN_CHUTE_TRUNK_MOUTH_S   # 23.82 mm
+    p1_x = s_join * c_phi
+    p1_y = -AUGER_BALL_ORBIT_R - s_join * s_phi
+    z_flute = RETURN_CHUTE_FLUTE_TRACK_Z   # 84.6726 mm (Z_rel = 48.6726 mm)
+    z_p1 = z_flute + s_join * tan_chute    # 89.208 mm (Z_rel = 53.208 mm)
+
+    if theta_deg <= t_join_deg:
+        # Linear straight tangential +X entry along phi = 20°:
+        # theta = -40° -> s = 39.82 mm; theta = -50° -> s = 23.82 mm (1.60 mm/deg); theta = -64.89° -> s = 0
+        s = s_join - (t_join_deg - theta_deg) * ((s_join - s_mouth) / (t_join_deg - RETURN_CHUTE_END_DEG))
+        x = s * c_phi
+        y = -AUGER_BALL_ORBIT_R - s * s_phi
+        z = z_flute + s * tan_chute
+        return x, y, z
+
+    # Cubic Hermite on u in [0, 1] for theta in [14.0°, -40.0°]
+    u = max(0.0, min(1.0, (t_bot_start - theta_deg) / (t_bot_start - t_join_deg)))
+    p0 = helix_point(t_bot_start)
+    t0_up = helix_tangent(t_bot_start)
+    t0_xy_len = math.hypot(t0_up.X, t0_up.Y)
+    t0x = -t0_up.X / t0_xy_len
+    t0y = -t0_up.Y / t0_xy_len
+    t1x = -c_phi
+    t1y = s_phi
+
+    m0 = 150.0
+    m1 = 170.0
+    u2 = u * u
+    u3 = u2 * u
+    h00 = 2.0 * u3 - 3.0 * u2 + 1.0
+    h10 = u3 - 2.0 * u2 + u
+    h01 = -2.0 * u3 + 3.0 * u2
+    h11 = u3 - u2
+    x = h00 * p0.X + h10 * (m0 * t0x) + h01 * p1_x + h11 * (m1 * t1x)
+    y = h00 * p0.Y + h10 * (m0 * t0y) + h01 * p1_y + h11 * (m1 * t1y)
+
+    # Arc-length-matched smooth Z drop from p0.Z (101.57) down to z_p1 (89.21) -> >= 4.59° everywhere!
+    z_start = p0.Z
+    w_z = u - 0.09 * u * (1.0 - u) + 0.07 * u * (1.0 - u) * (1.0 - 2.0 * u)
+    z = z_start - (z_start - z_p1) * w_z
+    return x, y, z
+
+
 def closed_loop_track_point(theta_deg: float) -> bd.Vector:
     """Return 3D centerline point along the complete closed-loop track path:
-      - theta in [RETURN_CHUTE_END_DEG, 14.0): C2-smooth bottom inward spiral return & queuing ramp
-        (tangent-continuous transition below Gate G5 at 15.0° with R_curv >= 38.6 mm down to
-        Z = 50.0 mm at -90° on the -Y axis).
+      - theta in [RETURN_CHUTE_END_DEG, 14.0): C1-smooth cubic Hermite return & tangential +X entry
+        entering trunk_base at phi = 20.0° (leaving the front -Y & left -X flute walls 100% solid!).
       - theta in [14.0, HELIX_TOTAL_DEG]: Continuous analytical conical helix.
       - theta in (HELIX_TOTAL_DEG, TOP_FEEDER_START_DEG]: Top inward spiral catch basin from the
-        trunk_top -Y discharge spout at 1715° (R = 42.5 mm, Z = 425.0 mm) down to 1620° (R = 60.0 mm, Z = 418.0 mm).
+        trunk_top -Y discharge spout at 1710° (R = 47.0 mm) down to 1620° (R = 60.0 mm).
     """
     t_bot_start = 14.0
     if theta_deg < t_bot_start:
-        span = t_bot_start - RETURN_CHUTE_END_DEG  # 104.0 deg
-        w = max(0.0, min(1.0, (t_bot_start - theta_deg) / span))
-        s = (4.0 * w * w + 18.0 * w * w * w) / (1.0 + 4.0 * w * w + 17.0 * w * w * w)
-        r_helix = HELIX_BOT_R + (HELIX_TOP_R - HELIX_BOT_R) * (theta_deg / HELIX_TOTAL_DEG)
-        r = r_helix * (1.0 - s) + RETURN_CHUTE_END_R * s
-        z_start = helix_z(t_bot_start)
-        z_end = HELIX_Z_START - RETURN_CHUTE_DROP_Z
-        omw = 1.0 - w
-        w_z = 1.62 * w - 0.62 * w * w + 0.72 * w * w * omw * omw
-        z = z_start - (z_start - z_end) * w_z
-        rad = math.radians(theta_deg)
-        return bd.Vector(r * math.cos(rad), r * math.sin(rad), z)
+        x, y, z = _bottom_return_curve_xy_and_z(theta_deg)
+        return bd.Vector(x, y, z)
     if theta_deg > HELIX_TOTAL_DEG:
         span = TOP_FEEDER_START_DEG - HELIX_TOTAL_DEG
         w = max(0.0, min(1.0, (theta_deg - HELIX_TOTAL_DEG) / span))
@@ -409,15 +483,16 @@ def closed_loop_section_plane(theta_deg: float, scarf_tilt_deg: float = 0.0) -> 
     t_dir = bd.Vector(-math.sin(rad), math.cos(rad), 0.0)
     t_bot_start = 14.0
     if theta_deg < t_bot_start or theta_deg > HELIX_TOTAL_DEG:
-        eps = 0.25
+        eps = 0.20
         p_prev = closed_loop_track_point(theta_deg - eps)
         p_next = closed_loop_track_point(theta_deg + eps)
         tan_xy = bd.Vector(p_next.X - p_prev.X, p_next.Y - p_prev.Y, 0.0)
         if tan_xy.length > 1e-6:
             t_curve = tan_xy.normalized()
             if theta_deg < t_bot_start:
-                w = max(0.0, min(1.0, (t_bot_start - theta_deg) / (t_bot_start - RETURN_CHUTE_END_DEG)))
-                blend = math.sin(math.pi * (w ** 0.75))
+                # Smoothly ramp blend from 0 at 14.0° to 1.0 over 4° so trough stays strictly perpendicular
+                # to the tangential +X curve all the way into the trunk mouth!
+                blend = min(1.0, max(0.0, (t_bot_start - theta_deg) / 4.0))
             else:
                 w = max(0.0, min(1.0, (theta_deg - HELIX_TOTAL_DEG) / (TOP_FEEDER_START_DEG - HELIX_TOTAL_DEG)))
                 blend = math.sin(math.pi * w)

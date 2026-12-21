@@ -33,9 +33,13 @@ from common_params import (
     AUGER_BORE_DIA,
     AUGER_HALF_HEIGHT,
     AUGER_HEX_ACROSS_FLATS,
+    AUGER_LOWER_Z_BASE,
     AUGER_OD,
     AUGER_PITCH,
+    AUGER_THRUST_SHELF_Z,
+    AUGER_UPPER_Z_BASE,
     BALL_DIAMETER,
+    BASE_VAULT_RISER_Z,
     BOTTOM_TRAY_OUTER_DIA,
     BOTTOM_TRAY_TAB_COORDS,
     BOTTOM_TRAY_THICK,
@@ -63,9 +67,16 @@ from common_params import (
     LED_CHANNEL_THROAT_W,
     LED_CHANNEL_W,
     MIN_PART_CLEARANCE,
+    MOTOR_CLUTCH_Z_BASE,
     N20_DSHAFT_DIA,
     N20_DSHAFT_FLAT,
     PLANET_ANCHOR_DEGS,
+    RETURN_CHUTE_APPROACH_PHI_DEG,
+    RETURN_CHUTE_CHUTE_SLOPE_DEG,
+    RETURN_CHUTE_END_DEG,
+    RETURN_CHUTE_FLUTE_BALL_Z,
+    RETURN_CHUTE_TRUNK_MOUTH_S,
+    ROOT_VAULT_MIN_SLACK_VOL_MM3,
     SAFE_PLATE_ZONE,
     STEEL_BALL_DIA,
     TOP_FEEDER_START_R,
@@ -74,8 +85,12 @@ from common_params import (
     TRACK_LAP_ARC_DEG,
     TRACK_SHOULDER_INNER_X,
     TRACK_TROUGH_R,
+    TRUNK_BASE_HEIGHT,
+    TRUNK_MID_Z_BASE,
     TRUNK_OUTER_R,
     TRUNK_SECTION_HEIGHT,
+    TRUNK_TOP_Z_BASE,
+    TRUNK_TOTAL_HEIGHT,
     U1_BED_Z,
     WIRE_CONDUIT_ANGLE_DEG,
     closed_loop_section_plane,
@@ -205,8 +220,8 @@ def run_all_verifications() -> None:
 
     # 1.2 Central Trunk Bore, Thrust Ledge, Direct Mechanical Hex Coupler & Auger Clearance
     tb_placed = trunk_base
-    tm_placed = trunk_mid.moved(bd.Location((0.0, 0.0, TRUNK_SECTION_HEIGHT)))
-    tt_placed = trunk_top.moved(bd.Location((0.0, 0.0, 2.0 * TRUNK_SECTION_HEIGHT)))
+    tm_placed = trunk_mid.moved(bd.Location((0.0, 0.0, TRUNK_MID_Z_BASE)))
+    tt_placed = trunk_top.moved(bd.Location((0.0, 0.0, TRUNK_TOP_Z_BASE)))
 
     # Verify Sparkleiot 16-Bit WS2812 RGB Ring (B09YTMNGTD, Ø 45.0 OD / Ø 32.0 ID x 3.0 mm)
     # sits inside trunk_top's Ø 50.00 mm crown_collar ID (local Z = 150.0..153.2 mm)
@@ -223,10 +238,10 @@ def run_all_verifications() -> None:
         "trunk_top is missing the R=20.8..24.8 mm solid top shelf under the Sparkleiot 16-Bit Ring!"
     )
 
-    # Continuous Ø 23.6 mm bore gauge above the Z=37.20 mm internal thrust ledge
-    bore_gauge = bd.Pos(0.0, 0.0, 37.25) * bd.Cylinder(
+    # Continuous Ø 23.6 mm bore gauge above the Z=AUGER_THRUST_SHELF_Z internal thrust ledge
+    bore_gauge = bd.Pos(0.0, 0.0, AUGER_THRUST_SHELF_Z + 0.05) * bd.Cylinder(
         radius=23.6 / 2.0,
-        height=450.0 - 37.25,
+        height=TRUNK_TOTAL_HEIGHT - (AUGER_THRUST_SHELF_Z + 0.05),
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
     vol_bore_inter = (
@@ -236,8 +251,8 @@ def run_all_verifications() -> None:
     )
     assert vol_bore_inter == 0.0, f"Ø 23.6 mm bore gauge collided with trunk above ledge: {vol_bore_inter}"
 
-    # Verify Ø 19.20 mm coupler chamber below the Z=37.20 mm thrust shelf (clearing Ø 18.0 mm driver)
-    clutch_chamber_gauge = bd.Pos(0.0, 0.0, 26.2) * bd.Cylinder(
+    # Verify Ø 19.20 mm coupler chamber below the Z=AUGER_THRUST_SHELF_Z thrust shelf (clearing Ø 18.0 mm driver)
+    clutch_chamber_gauge = bd.Pos(0.0, 0.0, MOTOR_CLUTCH_Z_BASE) * bd.Cylinder(
         radius=18.8 / 2.0,
         height=10.8,
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
@@ -246,21 +261,19 @@ def run_all_verifications() -> None:
     assert vol_clutch_chamber == 0.0, (
         f"Coupler chamber gauge collided with trunk_base: {vol_clutch_chamber}"
     )
-    thrust_ledge_ring = bd.Pos(0.0, 0.0, 36.7) * (
+    thrust_ledge_ring = bd.Pos(0.0, 0.0, AUGER_THRUST_SHELF_Z - 0.5) * (
         bd.Cylinder(radius=11.6, height=0.5, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
         - bd.Cylinder(radius=9.8, height=0.5, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
     )
     assert _inter_vol(tb_placed, thrust_ledge_ring) > 0.0, (
-        "Trunk_Base is missing the Z=37.20 mm internal thrust ledge!"
+        f"Trunk_Base is missing the Z={AUGER_THRUST_SHELF_Z:.2f} mm internal thrust ledge!"
     )
 
-    # Place Motor_Clutch_Driver upright at Z = 26.20 mm (collar Z=26.20..36.20 mm, male hex peg Z=36.20..40.70 mm)
-    # and assembled 2-piece Archimedes Auger resting on the Z=37.20 mm thrust ledge (Z=37.22 mm)
-    driver_placed = motor_clutch_driver.moved(bd.Location((0.0, 0.0, 26.20)))
-    al_placed = auger_lower.moved(bd.Location((0.0, 0.0, 37.22)))
-    au_placed = auger_upper.moved(
-        bd.Location((0.0, 0.0, 37.22 + AUGER_HALF_HEIGHT + 0.1))
-    )
+    # Place Motor_Clutch_Driver upright at Z = MOTOR_CLUTCH_Z_BASE (52.20 mm)
+    # and assembled 2-piece Archimedes Auger resting on the Z = AUGER_THRUST_SHELF_Z thrust ledge (63.22 mm)
+    driver_placed = motor_clutch_driver.moved(bd.Location((0.0, 0.0, MOTOR_CLUTCH_Z_BASE)))
+    al_placed = auger_lower.moved(bd.Location((0.0, 0.0, AUGER_LOWER_Z_BASE)))
+    au_placed = auger_upper.moved(bd.Location((0.0, 0.0, AUGER_UPPER_Z_BASE)))
 
     # Direct Mechanical Hex Coupler Fit & Engagement Check
     vol_driver_trunk = _inter_vol(tb_placed, driver_placed)
@@ -294,7 +307,7 @@ def run_all_verifications() -> None:
 
     # Verify Ø 25.0 mm Marble Lift Physics inside the Vertical Ball Guide Flute (Zero Solid-Through-Solid Overlap)
     for k_flight in range(8):
-        z_blade = 37.22 + 5.50 + AUGER_PITCH * (0.75 + k_flight)
+        z_blade = (37.22 + BASE_VAULT_RISER_Z) + 5.50 + AUGER_PITCH * (0.75 + k_flight)
         z_marble = z_blade + 15.20
         marble_lift_probe = bd.Pos(0.0, -AUGER_BALL_ORBIT_R, z_marble) * bd.Sphere(
             radius=BALL_DIAMETER / 2.0
@@ -314,10 +327,10 @@ def run_all_verifications() -> None:
             f"Ø 25.0 mm marble at flight {k_flight} (Z={z_marble:.2f} mm) overlapped trunk flute: {vol_m_trunk:.4f} mm³!"
         )
 
-    # Verify Upper Marble Discharge Path clears the Sparkleiot LED ring (Z = 450.0..453.2 mm)
-    # and connects directly into track_seg_14_top_entry's enclosed catch basin at 1710° (0.0, -47.0, 430.83 mm)
-    # AND Verify Lower Marble Return Path connects from track_seg_01's enclosed -90° catch basin (0.0, -45.5, 56.30 mm)
-    # directly into trunk_base's vertical ball guide flute (0.0, -17.5, 52.00 mm) with 0.0 mm³ interference!
+    # Verify Upper Marble Discharge Path clears the Sparkleiot LED ring (Z = TRUNK_TOTAL_HEIGHT..+3.2 mm)
+    # and connects directly into track_seg_14_top_entry's enclosed catch basin at 1710°
+    # AND Verify Lower Marble Tangential +X Side-Entry Intake (phi = 20.0°) connects from track_seg_01
+    # directly into trunk_base's solid-walled vertical ball guide flute (0.0, -17.5, 90.50 mm) with 0.0 mm³ interference!
     seg_specs = {spec[0]: spec for spec in get_track_segment_specs()}
     seg01_asm = build_track_segment(
         seg_specs["track_seg_01"][1],
@@ -331,10 +344,12 @@ def run_all_verifications() -> None:
         orient_for_print=False,
         top_feeder_ramp=True,
     )
-    ring_global = bd.Pos(0.0, 0.0, 3.0 * TRUNK_SECTION_HEIGHT + 0.05) * sparkleiot_ring_local
+    ring_global = bd.Pos(0.0, 0.0, TRUNK_TOTAL_HEIGHT + 0.05) * sparkleiot_ring_local
+    phi_in = math.radians(RETURN_CHUTE_APPROACH_PHI_DEG)
+    tan_in = math.tan(math.radians(RETURN_CHUTE_CHUTE_SLOPE_DEG))
     for u_dis in (0.0, 0.25, 0.50, 0.75, 1.0):
-        pt_start = bd.Vector(0.0, -AUGER_BALL_ORBIT_R, 436.2)
-        pt_end = bd.Vector(0.0, -TOP_FEEDER_START_R, 430.83)
+        pt_start = bd.Vector(0.0, -AUGER_BALL_ORBIT_R, 436.2 + BASE_VAULT_RISER_Z)
+        pt_end = bd.Vector(0.0, -TOP_FEEDER_START_R, 430.83 + BASE_VAULT_RISER_Z)
         pt_m = pt_start * (1.0 - u_dis) + pt_end * u_dis
         m_dis_probe = bd.Pos(pt_m.X, pt_m.Y, pt_m.Z) * bd.Sphere(radius=BALL_DIAMETER / 2.0)
         assert _inter_vol(ring_global, m_dis_probe) == 0.0, (
@@ -347,29 +362,37 @@ def run_all_verifications() -> None:
             f"Upper marble discharge at u={u_dis} (Z={pt_m.Z:.2f} mm) collided with track_seg_14_top_entry!"
         )
 
-        pt_bot_start = bd.Vector(0.0, -42.0, 55.70)
-        pt_bot_end = bd.Vector(0.0, -AUGER_BALL_ORBIT_R, 52.0)
-        pt_b = pt_bot_start * (1.0 - u_dis) + pt_bot_end * u_dis
+        s_in = RETURN_CHUTE_TRUNK_MOUTH_S * (1.0 - u_dis)
+        pt_b = bd.Vector(
+            s_in * math.cos(phi_in),
+            -AUGER_BALL_ORBIT_R - s_in * math.sin(phi_in),
+            RETURN_CHUTE_FLUTE_BALL_Z + s_in * tan_in,
+        )
         m_bot_probe = bd.Pos(pt_b.X, pt_b.Y, pt_b.Z) * bd.Sphere(radius=BALL_DIAMETER / 2.0)
         assert _inter_vol(tb_placed, m_bot_probe) == 0.0, (
-            f"Lower marble return at u={u_dis} (Z={pt_b.Z:.2f} mm) collided with trunk_base!"
+            f"Lower tangential +X marble intake at u={u_dis} (s={s_in:.1f}, Z={pt_b.Z:.2f} mm) collided with trunk_base!"
         )
         assert _inter_vol(seg01_asm, m_bot_probe) == 0.0, (
-            f"Lower marble return at u={u_dis} (Z={pt_b.Z:.2f} mm) collided with track_seg_01!"
+            f"Lower tangential +X marble intake at u={u_dis} (s={s_in:.1f}, Z={pt_b.Z:.2f} mm) collided with track_seg_01!"
         )
 
-    # Verify solid end-cap bumper walls physically block marbles from falling out at top (+X) or bottom (-X)
-    top_endcap_probe = bd.Pos(16.0, -TOP_FEEDER_START_R, 434.0) * bd.Sphere(radius=BALL_DIAMETER / 2.0)
-    bot_endcap_probe = bd.Pos(-16.0, -45.5, 56.3) * bd.Sphere(radius=BALL_DIAMETER / 2.0)
+    # Verify solid bumper/retention walls physically block marbles from escaping at top (+X endcap)
+    # and bottom (trunk_base's solid unbroken front -Y and left -X vertical flute walls!)
+    top_endcap_probe = bd.Pos(16.0, -TOP_FEEDER_START_R, 434.0 + BASE_VAULT_RISER_Z) * bd.Sphere(radius=BALL_DIAMETER / 2.0)
+    bot_front_wall_probe = bd.Pos(0.0, -33.0, RETURN_CHUTE_FLUTE_BALL_Z) * bd.Sphere(radius=5.0)
+    bot_left_wall_probe = bd.Pos(-17.0, -AUGER_BALL_ORBIT_R, RETURN_CHUTE_FLUTE_BALL_Z) * bd.Sphere(radius=5.0)
     assert _inter_vol(seg14_asm, top_endcap_probe) > 0.0, (
         "track_seg_14_top_entry is missing the upstream (+X) solid end-cap bumper wall!"
     )
-    assert _inter_vol(seg01_asm, bot_endcap_probe) > 0.0, (
-        "track_seg_01 is missing the downstream (-X) solid end-cap bumper wall!"
+    assert _inter_vol(tb_placed, bot_front_wall_probe) > 50.0, (
+        "trunk_base is missing the solid front -Y vertical flute retention wall!"
+    )
+    assert _inter_vol(tb_placed, bot_left_wall_probe) > 50.0, (
+        "trunk_base is missing the solid left -X vertical flute retention wall!"
     )
 
     # Verify Ø 25.0 mm rolling marble has ZERO interference along every 5° of the top entry ramp
-    # (1710° -> 1500°) and bottom return ramp (60° -> -90°) — proving no wall blocks the ramp!
+    # (1710° -> 1500°) and bottom tangential +X return ramp (60° -> RETURN_CHUTE_END_DEG)
     for deg_top in range(1710, 1495, -5):
         pt_t = closed_loop_track_point(float(deg_top))
         probe_t = bd.Pos(pt_t.X, pt_t.Y, pt_t.Z + 7.2) * bd.Sphere(radius=BALL_DIAMETER / 2.0)
@@ -377,7 +400,7 @@ def run_all_verifications() -> None:
         assert v_top_ramp == 0.0, (
             f"Marble rolling down top ramp at {deg_top}° collided with track_seg_14_top_entry: {v_top_ramp:.3f} mm³!"
         )
-    for deg_bot in range(60, -95, -5):
+    for deg_bot in range(60, int(RETURN_CHUTE_END_DEG) - 1, -5):
         pt_b = closed_loop_track_point(float(deg_bot))
         probe_b = bd.Pos(pt_b.X, pt_b.Y, pt_b.Z + 7.2) * bd.Sphere(radius=BALL_DIAMETER / 2.0)
         v_bot_ramp = _inter_vol(seg01_asm, probe_b)
@@ -385,15 +408,17 @@ def run_all_verifications() -> None:
             f"Marble rolling along bottom return ramp at {deg_bot}° collided with track_seg_01: {v_bot_ramp:.3f} mm³!"
         )
 
-    # 1.3 Bottom_Electronics_Lid & Root Vault Clearances:
-    #     LA002 / B0BFRPMSW6 N20 Motor (direct top-drop pocket), UCTRONICS, 2x Unstacked WAGO 221-415, A092+C008, DC-099 Jack
-    la002_gauge = bd.Pos(0.0, 0.0, 1.2) * bd.Box(
+    # 1.3 Bottom_Electronics_Lid & Integrated High-Capacity Root Vault Clearances:
+    #     N20 Motor (direct lowered shroud pocket), UCTRONICS, 2x Unstacked WAGO 221-415,
+    #     Front-Accessible (-Y) M5Stack A092+C008 Button Bay, Rear DC-099 Jack
+    z_n20_floor = MOTOR_CLUTCH_Z_BASE - 25.0  # 27.20 mm
+    la002_gauge = bd.Pos(0.0, 0.0, z_n20_floor) * bd.Box(
         LA002_N20_POCKET_X,  # 12.4 mm
         LA002_N20_POCKET_Y,  # 10.4 mm
         LA002_N20_POCKET_Z,  # 26.0 mm
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    la002_over = bd.Pos(0.0, 0.0, 1.2) * bd.Box(
+    la002_over = bd.Pos(0.0, 0.0, z_n20_floor) * bd.Box(
         15.0,
         14.0,
         24.0,
@@ -421,16 +446,16 @@ def run_all_verifications() -> None:
         m25_probe_vol += _inter_vol(trunk_base, m25_shaft)
     assert m25_probe_vol > 5.0, "4x M2.5 screws did not engage trunk_base self-tapping root buttress holes!"
 
-    # (a) Hollow Root Vault unobstructed cable slack volume >= 150,000 mm³ (150 cm³)
+    # (a) Integrated High-Capacity Root Vault unobstructed volume >= 500,000 mm³ (500 cm³)
     vault_ref_cyl = bd.Cylinder(
         radius=67.5,  # Ø 135.0 mm internal clear electronics vault
-        height=42.0,
+        height=88.0,
         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
     )
-    vault_solid_vol = _inter_vol(trunk_base, vault_ref_cyl)
+    vault_solid_vol = _inter_vol(trunk_base, vault_ref_cyl) + _inter_vol(bottom_lid, vault_ref_cyl)
     open_vault_slack_vol = float(vault_ref_cyl.volume) - vault_solid_vol
-    assert open_vault_slack_vol >= 150_000.0, (
-        f"Hollow Root Vault unobstructed slack volume {open_vault_slack_vol:.1f} mm³ < 150,000 mm³ (150 cm³)!"
+    assert open_vault_slack_vol >= ROOT_VAULT_MIN_SLACK_VOL_MM3, (
+        f"Hollow Root Vault unobstructed slack volume {open_vault_slack_vol:.1f} mm³ < {ROOT_VAULT_MIN_SLACK_VOL_MM3:.0f} mm³!"
     )
 
     # (b) UCTRONICS U6223 (63.0 x 27.0 x 10.0 mm) on Bottom_Electronics_Lid at (-2.0, +36.0, 4.0)
@@ -493,24 +518,50 @@ def run_all_verifications() -> None:
         )
         wago_gauges.append(w_g)
 
-    # (d) A092+C008 Driver + HT3.96-4P plug envelope (74.0 x 24.0 x 19.0 mm centered around (0.0, -31.0))
-    a092_gauge = bd.Pos(0.0, -31.0, BOTTOM_TRAY_THICK + 0.05) * bd.Box(
+    # (d) Front-Accessible (-Y) M5Stack A092+C008 Side-Wall Bay (48 x 19 x 24 mm at Y = -65..-46, Z = 2.9..26.9)
+    #     with direct front finger access to C008's push-button & RGB LED at (X = -12.0, Z = 14.8 mm)
+    #     and collinear rear backstop against Bottom_Electronics_Lid's Y = -44.1 mm rail!
+    a092_gauge = bd.Pos(0.0, -65.0, BOTTOM_TRAY_THICK + 0.10) * bd.Box(
         48.0,
-        24.0,
         19.0,
-        align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+        24.0,
+        align=(bd.Align.CENTER, bd.Align.MIN, bd.Align.MIN),
     )
-    a092_ht396_plug_gauge = bd.Pos(32.0, -31.0, BOTTOM_TRAY_THICK + 2.0) * bd.Box(
-        16.0,
+    a092_ht396_plug_gauge = bd.Pos(24.0, -55.5, 14.8) * bd.Box(
+        12.0,
+        12.0,
+        12.0,
+        align=(bd.Align.MIN, bd.Align.CENTER, bd.Align.CENTER),
+    )
+    a092_grove_plug_gauge = bd.Pos(-24.0, -55.5, 14.8) * bd.Box(
         14.0,
-        10.0,
-        align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+        12.0,
+        14.0,
+        align=(bd.Align.MAX, bd.Align.CENTER, bd.Align.CENTER),
+    )
+    c008_front_button_finger_gauge = bd.Pos(-12.0, -64.0, 14.8) * (
+        bd.Cylinder(radius=7.0, height=20.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)).rotate(bd.Axis.X, 90.0)
+    )
+    a092_backstop_probe = bd.Pos(0.0, -46.0, BOTTOM_TRAY_THICK + 0.10) * bd.Box(
+        48.0,
+        4.0,
+        14.0,
+        align=(bd.Align.CENTER, bd.Align.MIN, bd.Align.MIN),
     )
     assert _inter_vol(trunk_base + bottom_lid, a092_gauge) == 0.0, (
-        "M5Stack A092+C008 gauge (48 x 24 x 19 mm) collided with trunk_base / Bottom_Electronics_Lid!"
+        "Front -Y M5Stack A092+C008 gauge (48 x 19 x 24 mm) collided with trunk_base / Bottom_Electronics_Lid!"
     )
     assert _inter_vol(trunk_base + bottom_lid, a092_ht396_plug_gauge) == 0.0, (
-        "HT3.96-4P +X plug envelope (+16 mm) on A092 collided with trunk_base / Bottom_Electronics_Lid!"
+        "HT3.96-4P +X plug envelope on front A092 bay collided with trunk_base / Bottom_Electronics_Lid!"
+    )
+    assert _inter_vol(trunk_base + bottom_lid, a092_grove_plug_gauge) == 0.0, (
+        "Grove/USB-C -X plug envelope on front A092 bay collided with trunk_base / Bottom_Electronics_Lid!"
+    )
+    assert _inter_vol(trunk_base, c008_front_button_finger_gauge) == 0.0, (
+        "Ø 14.0 mm front finger button probe collided with trunk_base front C008 button window!"
+    )
+    assert _inter_vol(bottom_lid, a092_backstop_probe) > 20.0, (
+        "Bottom_Electronics_Lid Y = -44.1 mm rail failed to backstop front A092+C008 button presses!"
     )
 
     motor_shroud_cyl = bd.Cylinder(
@@ -595,9 +646,9 @@ def run_all_verifications() -> None:
     assert vol_led_inter == 0.0, f"B0CCS11V7H WS2812B Pebble LED (6.2x3.2) / wire gauge collided with track dovetail channel: {vol_led_inter}"
     assert vol_led_over > 0.0, "4.6 mm snap-in retention lips did not retain the 6.2 mm Pebble LED!"
 
-    # 1.5 Relocated 150° Connector-Pass-Through Trunk Wiring Conduit (10.6 x 8.5 mm -> 9.6 x 7.6 x 400 mm gauge at Z=50..450)
+    # 1.5 Relocated 150° Connector-Pass-Through Trunk Wiring Conduit (10.6 x 8.5 mm -> 9.6 x 7.6 x 400 mm gauge)
     wire_gauge = bd.Location((0.0, 0.0, 0.0), (0.0, 0.0, WIRE_CONDUIT_ANGLE_DEG)) * (
-        bd.Pos(TRUNK_OUTER_R - 7.6 / 2.0, 0.0, 50.0)
+        bd.Pos(TRUNK_OUTER_R - 7.6 / 2.0, 0.0, 50.0 + BASE_VAULT_RISER_Z)
         * bd.Box(
             7.6,
             9.6,
@@ -725,7 +776,7 @@ def run_all_verifications() -> None:
     # Verify trunk_top upward Crown Centering Tenon Collar (Ø 59.40 mm OD x 4.0 mm tall at Z = 450..454 mm)
     # mates concentrically inside golden_apple_topper's Ø 60.00 mm base socket with 0.0 mm³ interference
     # and locks against radial sliding!
-    topper_placed = topper.moved(bd.Location((0.0, 0.0, 3.0 * TRUNK_SECTION_HEIGHT)))
+    topper_placed = topper.moved(bd.Location((0.0, 0.0, TRUNK_TOTAL_HEIGHT)))
     assert _inter_vol(tt_placed, topper_placed) == 0.0, (
         "trunk_top Crown Centering Tenon Collar collided with golden_apple_topper base socket!"
     )
@@ -741,9 +792,9 @@ def run_all_verifications() -> None:
     conduit_r = TRUNK_OUTER_R + 1.25
     trunk_all_placed = tb_placed + tm_placed + tt_placed
     for s_name, s_part, z_c_global in (
-        ("Conduit_Cover_Strip_Base", conduit_strip_base, 100.0),
-        ("Conduit_Cover_Strip_Mid", conduit_strip_mid, 225.0),
-        ("Conduit_Cover_Strip_Top", conduit_strip_top, 375.0),
+        ("Conduit_Cover_Strip_Base", conduit_strip_base, 100.0 + BASE_VAULT_RISER_Z),
+        ("Conduit_Cover_Strip_Mid", conduit_strip_mid, 225.0 + BASE_VAULT_RISER_Z),
+        ("Conduit_Cover_Strip_Top", conduit_strip_top, 375.0 + BASE_VAULT_RISER_Z),
     ):
         strip_pl = bd.Plane(
             origin=(conduit_r * math.cos(conduit_rad), conduit_r * math.sin(conduit_rad), z_c_global),
@@ -1226,14 +1277,14 @@ def run_all_verifications() -> None:
                 raise RuntimeError(f"Assembly sweep regression [{label}] at dz={dz:.2f} mm: {vol:.4f} mm³")
 
     tb_asm = trunk_parts["trunk_base"]
-    tm_asm = trunk_parts["trunk_mid"].moved(bd.Location((0.0, 0.0, TRUNK_SECTION_HEIGHT)))
-    tt_asm = trunk_parts["trunk_top"].moved(bd.Location((0.0, 0.0, 2.0 * TRUNK_SECTION_HEIGHT)))
+    tm_asm = trunk_parts["trunk_mid"].moved(bd.Location((0.0, 0.0, TRUNK_MID_Z_BASE)))
+    tt_asm = trunk_parts["trunk_top"].moved(bd.Location((0.0, 0.0, TRUNK_TOP_Z_BASE)))
     topper_asm = all_generated["golden_apple_topper"].moved(
-        bd.Location((0.0, 0.0, 3.0 * TRUNK_SECTION_HEIGHT))
+        bd.Location((0.0, 0.0, TRUNK_TOTAL_HEIGHT))
     )
-    mcd_asm = auger_parts["Motor_Clutch_Driver"].moved(bd.Location((0.0, 0.0, 26.2)))
-    al_asm = auger_parts["auger_lower"].moved(bd.Location((0.0, 0.0, 37.22)))
-    au_asm = auger_parts["auger_upper"].moved(bd.Location((0.0, 0.0, 37.22 + AUGER_HALF_HEIGHT + 0.1)))
+    mcd_asm = auger_parts["Motor_Clutch_Driver"].moved(bd.Location((0.0, 0.0, MOTOR_CLUTCH_Z_BASE)))
+    al_asm = auger_parts["auger_lower"].moved(bd.Location((0.0, 0.0, AUGER_LOWER_Z_BASE)))
+    au_asm = auger_parts["auger_upper"].moved(bd.Location((0.0, 0.0, AUGER_UPPER_Z_BASE)))
     b01_asm = station_brackets["bracket_01"].moved(
         bd.Location((TRUNK_OUTER_R * math.cos(math.radians(60.0)), TRUNK_OUTER_R * math.sin(math.radians(60.0)), helix_z(60.0) + DOVETAIL_SLOT_Z_OFFSET), (0.0, 0.0, 60.0))
     )

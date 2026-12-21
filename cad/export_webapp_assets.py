@@ -208,7 +208,7 @@ def _classify_assembly_part(name: str, default_color: str) -> dict[str, object]:
         meta.update(
             {
                 "subsystem": "trunk_base",
-                "label": "Trunk Base #1 (Ø185mm Root Footprint, Ø135×50mm Hollow Root Vault, Ø28mm Motor Shroud & Snap-In Cradles)",
+                "label": "Trunk Base #1 (Ø185mm Root Footprint, Integrated +36mm High-Capacity Vault >800 cm³, Front -Y ESP32 Button Bay & Tangential +X Intake)",
                 "step": 1,
                 "sub_delay": 0.0,
                 "anim_dur": 0.65,
@@ -500,9 +500,9 @@ def export_webapp_bundle() -> None:
         )
 
     # 2. Add the additional mechanical parts into the 3D assembly scene
-    # 2a. Motor_Clutch_Driver (placed upright at Z = 26.20 mm so top hex peg engages auger_lower at Z = 37.22..40.70 mm)
+    # 2a. Motor_Clutch_Driver (placed upright at Z = 52.20 mm so top hex peg engages lowered auger_lower at Z = 63.22..66.70 mm)
     v_mcd, t_mcd = _read_binary_stl(OUTPUT_DIR / "Motor_Clutch_Driver.stl")
-    v_mcd_asm = _transform_verts(v_mcd, translate=(0.0, 0.0, 26.20), rot_xyz_deg=(0.0, 0.0, 0.0))
+    v_mcd_asm = _transform_verts(v_mcd, translate=(0.0, 0.0, 52.20), rot_xyz_deg=(0.0, 0.0, 0.0))
     assembled_entries.append(
         {
             "name": "asm_Motor_Clutch_Driver",
@@ -516,7 +516,7 @@ def export_webapp_bundle() -> None:
             "toolhead": 1,
             "color": "#4A2F1D",
             "kinematic_group": "motor_driver",
-            "pivot": [0.0, 0.0, 31.20],
+            "pivot": [0.0, 0.0, 57.20],
             **_pack_mesh(v_mcd_asm, t_mcd),
         }
     )
@@ -535,7 +535,7 @@ def export_webapp_bundle() -> None:
 
         vb_station, tb_base = _read_binary_stl(OUTPUT_DIR / f"bracket_{b_num:02d}.stl")
         rad_b = math.radians(b_deg)
-        z_slot = (62.5 + 79.0 * (b_deg / 360.0)) - 33.5
+        z_slot = (98.5 + 79.0 * (b_deg / 360.0)) - 33.5
         vb_asm = _transform_verts(
             vb_station,
             translate=(34.0 * math.cos(rad_b), 34.0 * math.sin(rad_b), z_slot),
@@ -614,48 +614,48 @@ def export_webapp_bundle() -> None:
             "camera_target": [0, 0, 42],
             "camera_pos": [195, -205, 110],
             "hardware": [
-                "1a. Place Bark-Textured Trunk_Base (#1, Ø185mm diagonal root footprint, Ø135×50mm Hollow Root Vault) flat on build surface and thread the 5.5×2.1mm DC Barrel Jack (J1, DC-099) through the 6.8 mm stepped rear -X Ø11.40 mm port (Z = 11.5 mm)",
-                "1b. Slide the 12V 150rpm N20 Gear Motor directly up into the central Ø28.0 mm Isolated Motor Shroud Tower's direct-fit 12.8×10.8×26.2 mm rectangular pocket (D-shaft pointing up through Z=27.2 mm roof bore — zero printed sleeve adapter needed!)",
-                "1c. Route the 2-wire motor lead out the bottom -Y shroud wire exit notch (6.5×7.6 mm) so loose cables in the vault can never rub against the spinning clutch or auger",
+                "1a. Place Bark-Textured Trunk_Base (#1, Ø185mm diagonal root footprint, integrated +36mm Ø135×88mm High-Capacity Vault >800 cm³) flat on build surface and thread the 5.5×2.1mm DC Barrel Jack (J1, DC-099) through the rear -X Ø11.40 mm port (Z = 11.5 mm)",
+                "1b. Slide the 12V 150rpm N20 Gear Motor directly up into the central Ø28.0 mm Isolated Motor Shroud Tower's lowered 12.8×10.8×26.2 mm pocket (Z = 27.2..53.4 mm — D-shaft pointing up, zero printed sleeve adapter needed!)",
+                "1c. Route the 2-wire motor lead out the -Y 45°-gabled shroud wire tunnel so loose cables in the vault can never rub against the spinning clutch or auger",
             ],
-            "clearance_note": "The central Ø28.0 mm Isolated Motor & Clutch Shroud Tower holds the N20 gearbox directly (anti-rotation rectangular walls) and isolates the spinning D-shaft from the >150 cm³ Cable Slack Dump Zone.",
+            "clearance_note": "The integrated +36 mm straight-walled vault provides >800 cm³ for inline fuse holders, WAGOs, and cables without a separate riser ring.",
         },
         {
             "step": 2,
-            "title": "Step 2 — Install 12V→5V Buck Converter, WAGO 221 Lever Nuts, M5Stack (A092+C008) & Bottom_Electronics_Lid",
-            "subtitle": "2a) Seat A092+C008 & 12V→5V 5A Buck in vault cradles → 2b) Wire WAGO-1..4 (cap Grove Red +5V!) → 2c) Secure Bottom_Electronics_Lid w/ 4× M2.5×6 mm screws",
-            "camera_target": [0, -20, 22],
-            "camera_pos": [175, -195, 78],
+            "title": "Step 2 — Mount Front-Accessible M5Stack (A092+C008), 5V Buck, WAGO 221s & Bottom_Electronics_Lid",
+            "subtitle": "2a) Seat A092+C008 horizontally against front -Y button window → 2b) Wire Buck & WAGO-1..4 (cap Grove Red +5V!) → 2c) Fasten Bottom_Electronics_Lid (backstops button!)",
+            "camera_target": [0, -25, 22],
+            "camera_pos": [175, -205, 78],
             "hardware": [
-                "2a. Seat M5Stack ATOM Lite (C008) + Atomic H-Driver Base (A092) into the -Y cradle (powered from WAGO-1 +12V_BUS via 2A fuse F1 into VIN/GND) and seat the 12V→5.0V 5A Buck Converter into the 64.2×28.2 mm bay (fed via 3A fuse F2)",
-                "2b. Clamp the 12V 150RPM N20 Motor leads into A092 M1/M2, plug the A096 Grove2Dupont cable into C008 (leave A096 Red +5V wire CAPPED in an empty WAGO port to prevent 5V backfeeding!), and connect the 5V Buck output (+ 1000µF cap) to WAGO-3 (+5V_LED) & WAGO-4 (GND_LED)",
-                "2c. Seat the flush upright Bottom_Electronics_Lid (Ø134.6×2.8 mm) into the bottom vault rabbet and fasten with 4× M2.5 × 6 mm BHCS screws (100% flush with Z=0 root pads)",
+                "2a. Seat M5Stack ATOM Lite (C008) + Atomic H-Driver Base (A092) horizontally against the front -Y wall bay (X = -24.4..+24.4, Z = 2.9..26.9 mm) with C008's push-button & RGB LED facing directly out the front 45°-flared button window (press anytime without lifting the tree!)",
+                "2b. Seat the 12V→5.0V 5A Buck Converter & WAGO 221-415 blocks onto Bottom_Electronics_Lid, connect 12V/5V/GND + fuses (leave A096 Red +5V wire CAPPED!), and route motor & LED leads",
+                "2c. Seat the flush Bottom_Electronics_Lid (Ø134.6×2.8 mm) into the bottom vault rabbet and fasten with 4× M2.5 × 6 mm BHCS screws — its Y = -44.1 mm rail collinearly backstops A092+C008 behind the front button!",
             ],
-            "clearance_note": "With >150 cm³ of unobstructed perimeter volume inside the Ø135×50 mm Hollow Root Vault and the single flush Bottom_Electronics_Lid, all WAGO 221 blocks and bays fit cleanly with zero soldering.",
+            "clearance_note": "The front-wall bay puts the ESP32 GPIO39 button and RGB LED directly accessible on the front pedestal face while >800 cm³ of integrated vault houses all fuse holders and WAGO wiring cleanly.",
         },
         {
             "step": 3,
             "title": "Step 3 — Clamp Motor_Clutch_Driver Onto N20 Motor D-Shaft (1× M2.5×6 mm Pinch Screw)",
-            "subtitle": "Lower Motor_Clutch_Driver (Brown PLA) onto the N20 D-shaft at Z = 26.2 mm and tighten 1× M2.5×6 mm side pinch screw",
-            "camera_target": [0, 0, 36],
-            "camera_pos": [155, -160, 95],
+            "subtitle": "Lower Motor_Clutch_Driver (Brown PLA) onto the N20 D-shaft at Z = 52.2 mm and tighten 1× M2.5×6 mm side pinch screw",
+            "camera_target": [0, 0, 62],
+            "camera_pos": [155, -160, 120],
             "hardware": [
-                "3a. Align the flat inside Motor_Clutch_Driver's split clamp D-bore with the flat on the LA002 N20 motor shaft",
-                "3b. Press down until seated at Z = 26.2 mm and tighten 1× M2.5 × 6 mm BHCS radial pinch screw into the split clamp ear for zero-slip positive lock",
+                "3a. Align the flat inside Motor_Clutch_Driver's split clamp D-bore with the flat on the N20 motor shaft",
+                "3b. Press down until seated at Z = 52.2 mm and tighten 1× M2.5 × 6 mm BHCS radial pinch screw into the split clamp ear for zero-slip positive lock",
             ],
-            "clearance_note": "The M2.5 pinch-screw clamp eliminates D-shaft slippage while keeping its hex peg ready for top-down auger insertion.",
+            "clearance_note": "The M2.5 pinch-screw clamp eliminates D-shaft slippage while keeping its hex peg ready for top-down lowered auger insertion.",
         },
         {
             "step": 4,
-            "title": "Step 4 — Couple Two-Piece Archimedes Auger (#1 Lower + #2 Upper)",
-            "subtitle": "4a) Lower auger_lower (#1) onto the Gold Hex Coupler → 4b) Press auger_upper (#2) onto auger_lower's top hex peg (engraved '1')",
-            "camera_target": [0, 0, 220],
-            "camera_pos": [265, -265, 255],
+            "title": "Step 4 — Couple Two-Piece Archimedes Auger (#1 Lowered 208 mm + #2 Upper 198 mm)",
+            "subtitle": "4a) Lower auger_lower (#1) onto the Hex Coupler (Z = 63.22 mm) → 4b) Press auger_upper (#2) onto auger_lower's top hex peg (engraved '1')",
+            "camera_target": [0, 0, 256],
+            "camera_pos": [265, -265, 290],
             "hardware": [
-                "4a. Lower auger_lower (#1) into Trunk_Base so its bottom 5.15 mm AF female hex socket slides over Motor_Clutch_Driver's hex peg",
+                "4a. Lower auger_lower (#1, extended 208 mm length so full-OD flights start at Z = 74.22 mm, 3.78 mm below the Z = 78.0 mm flute floor!) onto Motor_Clutch_Driver",
                 "4b. Align auger_upper (#2, engraved '2' on top shaft) with auger_lower's top male hex peg (engraved '1') and press together (hiding '1')",
             ],
-            "clearance_note": "The phase-matched helical flight is continuous across the Z = 222.7 mm hex joint with 1.50 mm radial clearance inside the trunk bore.",
+            "clearance_note": "The phase-matched helical flight starts strictly below the solid ball-flute floor and stays 100% continuous across the Z = 271.3 mm hex joint with 1.50 mm radial clearance.",
         },
         {
             "step": 5,
@@ -689,9 +689,9 @@ def export_webapp_bundle() -> None:
             "camera_target": [0, 0, 220],
             "camera_pos": [370, -350, 275],
             "hardware": [
-                "7a. Lower track_seg_01 (-Z) into Trunk_Base's -Y intake port (Z = 48.5 mm) and press onto the Tier #4 bracket pegs at 60° and 120°",
+                "7a. Lower track_seg_01 (-Z) into Trunk_Base's tangential +X side-entry intake port (phi = 20°, theta = -49°, Z_ball = 90.5 mm) and press onto Tier #4 brackets #1 (60°) and #2 (120°)",
                 "7b. Lower track_seg_02 → track_seg_13 vertically (-Z) in ascending order: each downhill 8.0° stepped shoulder half-lap drops flush onto the previous uphill shoulder directly above its 60° cantilever bracket while both underside sockets snap-lock onto the bracket's split-tine pegs!",
-                "7c. Lower track_seg_14_top_entry vertically onto Seg 13 at 1560°, Bracket #26 (1560°), and Trunk_Top's -Y discharge chute (Z = 431.8 mm).",
+                "7c. Lower track_seg_14_top_entry vertically onto Seg 13 at 1560°, Bracket #26 (1560°), and Trunk_Top's -Y discharge chute (Z = 467.8 mm).",
             ],
             "clearance_note": "Single vertical -Z assembly eliminates the old orthogonal deadlock: the marble rides a continuous zero-snag top groove while the stepped half-lap overlaps directly onto the bracket saddle below.",
         },
@@ -775,22 +775,25 @@ def export_webapp_bundle() -> None:
             "4": {"name": "Glossy Crimson Red", "hex": "#C41E3A", "type": "PLA"},
         },
         "kinematics": {
+            "base_vault_riser_z": 36.0,
             "helix_bot_r": 145.0,
             "helix_top_r": 60.0,
             "helix_pitch": 79.0,
             "helix_turns": 4.5,
             "helix_total_deg": 1620.0,
-            "helix_z_start": 62.5,
-            "helix_z_end": 418.0,
-            "return_chute_end_deg": -90.0,
-            "return_chute_end_r": 42.0,
+            "helix_z_start": 98.5,
+            "helix_z_end": 454.0,
+            "return_chute_end_deg": -50.0,
+            "return_chute_approach_phi_deg": 20.0,
+            "return_chute_flute_ball_z": 90.5,
+            "return_chute_end_r": 34.0,
             "top_feeder_start_deg": 1710.0,
             "top_feeder_start_r": 47.0,
             "top_feeder_rise_z": 7.0,
             "auger_pitch": 46.0,
             "auger_ball_orbit_r": 17.5,
-            "auger_z_start": 37.22,
-            "auger_z_end": 433.32,
+            "auger_z_start": 63.22,
+            "auger_z_end": 469.32,
         },
         "assembled_meshes": assembled_entries,
         "assembly_steps": assembly_steps,
