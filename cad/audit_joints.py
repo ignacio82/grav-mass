@@ -328,6 +328,14 @@ def main() -> None:
             worst_loc = f"flute Z={z} mm"
     phi_in = math.radians(RETURN_CHUTE_APPROACH_PHI_DEG)
     tan_in = math.tan(math.radians(RETURN_CHUTE_CHUTE_SLOPE_DEG))
+    top_dis_pts = (
+        (0.0, -AUGER_BALL_ORBIT_R, TRUNK_TOP_Z_BASE + 135.5),
+        (-4.2, -22.5, TRUNK_TOP_Z_BASE + 134.8),
+        (-4.8, -28.5, TRUNK_TOP_Z_BASE + 134.2),
+        (-3.8, -35.0, TRUNK_TOP_Z_BASE + 133.5),
+        (-4.0, -41.0, TRUNK_TOP_Z_BASE + 132.4),
+        (-4.0, -47.0, TRUNK_TOP_Z_BASE + 131.2),
+    )
     for k in range(6):
         t = k / 5.0
         s_val = RETURN_CHUTE_TRUNK_MOUTH_S * (1.0 - t)
@@ -340,11 +348,12 @@ def main() -> None:
         if v_in > worst_ball_v:
             worst_ball_v = v_in
             worst_loc = f"intake chute t={t:.1f}"
-        ball_out = bd.Pos(0.0, -17.5 - 29.5 * t, (436.2 + BASE_VAULT_RISER_Z) - 5.37 * t) * bd.Sphere(radius=r_ball - 0.05)
+        px, py, pz = top_dis_pts[k]
+        ball_out = bd.Pos(px, py, pz) * bd.Sphere(radius=r_ball - 0.05)
         v_out = _inter_vol(ball_out, tt) + _inter_vol(ball_out, topper) + _inter_vol(ball_out, segs[-1][2])
         if v_out > worst_ball_v:
             worst_ball_v = v_out
-            worst_loc = f"discharge chute t={t:.1f}"
+            worst_loc = f"discharge chute k={k}"
     print(f"Swept 24.90mm ball worst interference={worst_ball_v:.4f} mm3 ({worst_loc})", flush=True)
 
 

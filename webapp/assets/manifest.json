@@ -1,7 +1,7 @@
 {
   "title": "Grav-Mass Day Marble Run Tree \u2014 Interactive 3D CAD, Simulator & Assembly Studio",
   "binary_file": "assets/meshes.bin",
-  "binary_size_bytes": 29425380,
+  "binary_size_bytes": 29474700,
   "toolheads": {
     "1": {
       "name": "Dark Wood Brown",
@@ -123,9 +123,9 @@
       "label": "Trunk Top #3 (Stack onto Trunk Middle #2 Tenon \u2014 Houses Upper -Y Chute & 10\u00d78mm Rear Conduit)",
       "cutaway_candidate": true,
       "v_offset": 1253580,
-      "v_count": 4271,
-      "t_offset": 1304832,
-      "t_count": 8558
+      "v_count": 4956,
+      "t_offset": 1313052,
+      "t_count": 9928
     },
     {
       "name": "asm_Bottom_Electronics_Lid",
@@ -148,9 +148,9 @@
       "kinematic_group": "static",
       "opacity": 1.0,
       "label": "Bottom_Electronics_Lid (Flush \u00d8134.6\u00d72.8 mm Vault Tray + 4\u00d7 M2.5\u00d76 mm Screws, Clears All Wiring Bays)",
-      "v_offset": 1407528,
+      "v_offset": 1432188,
       "v_count": 4512,
-      "t_offset": 1461672,
+      "t_offset": 1486332,
       "t_count": 9048
     },
     {
@@ -174,9 +174,9 @@
       "kinematic_group": "static",
       "opacity": 1.0,
       "label": "Conduit_Cover_Strip (Section-Matched Snap-On Brown Cover for 10.6\u00d78.5mm 150\u00b0 Connector Conduit)",
-      "v_offset": 1570248,
+      "v_offset": 1594908,
       "v_count": 24,
-      "t_offset": 1570536,
+      "t_offset": 1595196,
       "t_count": 44
     },
     {
@@ -200,9 +200,9 @@
       "kinematic_group": "static",
       "opacity": 1.0,
       "label": "Conduit_Cover_Strip (Section-Matched Snap-On Brown Cover for 10.6\u00d78.5mm 150\u00b0 Connector Conduit)",
-      "v_offset": 1571064,
+      "v_offset": 1595724,
       "v_count": 24,
-      "t_offset": 1571352,
+      "t_offset": 1596012,
       "t_count": 44
     },
     {
@@ -226,9 +226,9 @@
       "kinematic_group": "static",
       "opacity": 1.0,
       "label": "Conduit_Cover_Strip (Section-Matched Snap-On Brown Cover for 10.6\u00d78.5mm 150\u00b0 Connector Conduit)",
-      "v_offset": 1571880,
+      "v_offset": 1596540,
       "v_count": 24,
-      "t_offset": 1572168,
+      "t_offset": 1596828,
       "t_count": 44
     },
     {
@@ -252,9 +252,9 @@
       "kinematic_group": "auger_driven",
       "opacity": 1.0,
       "label": "Archimedes Auger Lower #1 (Female Hex Socket Seats onto Motor_Clutch_Driver; Top Hex Peg Engraved '1')",
-      "v_offset": 1572696,
+      "v_offset": 1597356,
       "v_count": 10868,
-      "t_offset": 1703112,
+      "t_offset": 1727772,
       "t_count": 21732
     },
     {
@@ -278,9 +278,9 @@
       "kinematic_group": "auger_driven",
       "opacity": 1.0,
       "label": "Archimedes Auger Upper #2 (Couples onto Auger Lower #1's Hex Peg; Top Shaft Engraved '2')",
-      "v_offset": 1963896,
+      "v_offset": 1988556,
       "v_count": 10550,
-      "t_offset": 2090496,
+      "t_offset": 2115156,
       "t_count": 21096
     },
     {
@@ -304,9 +304,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 01 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 2343648,
+      "v_offset": 2368308,
       "v_count": 13114,
-      "t_offset": 2501016,
+      "t_offset": 2525676,
       "t_count": 26220
     },
     {
@@ -330,9 +330,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 02 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 2815656,
+      "v_offset": 2840316,
       "v_count": 12597,
-      "t_offset": 2966820,
+      "t_offset": 2991480,
       "t_count": 25186
     },
     {
@@ -356,9 +356,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 03 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 3269052,
+      "v_offset": 3293712,
       "v_count": 13333,
-      "t_offset": 3429048,
+      "t_offset": 3453708,
       "t_count": 26658
     },
     {
@@ -382,9 +382,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 04 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 3748944,
+      "v_offset": 3773604,
       "v_count": 10924,
-      "t_offset": 3880032,
+      "t_offset": 3904692,
       "t_count": 21840
     },
     {
@@ -408,9 +408,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 05 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 4142112,
+      "v_offset": 4166772,
       "v_count": 13011,
-      "t_offset": 4298244,
+      "t_offset": 4322904,
       "t_count": 26014
     },
     {
@@ -434,9 +434,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 06 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 4610412,
+      "v_offset": 4635072,
       "v_count": 12943,
-      "t_offset": 4765728,
+      "t_offset": 4790388,
       "t_count": 25882
     },
     {
@@ -460,9 +460,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 07 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 5076312,
+      "v_offset": 5100972,
       "v_count": 10470,
-      "t_offset": 5201952,
+      "t_offset": 5226612,
       "t_count": 20932
     },
     {
@@ -486,9 +486,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 08 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 5453136,
+      "v_offset": 5477796,
       "v_count": 13164,
-      "t_offset": 5611104,
+      "t_offset": 5635764,
       "t_count": 26328
     },
     {
@@ -512,9 +512,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 09 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 5927040,
+      "v_offset": 5951700,
       "v_count": 11366,
-      "t_offset": 6063432,
+      "t_offset": 6088092,
       "t_count": 22728
     },
     {
@@ -538,9 +538,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 10 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 6336168,
+      "v_offset": 6360828,
       "v_count": 11771,
-      "t_offset": 6477420,
+      "t_offset": 6502080,
       "t_count": 23534
     },
     {
@@ -564,9 +564,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 11 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 6759828,
+      "v_offset": 6784488,
       "v_count": 11523,
-      "t_offset": 6898104,
+      "t_offset": 6922764,
       "t_count": 23034
     },
     {
@@ -590,9 +590,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 12 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 7174512,
+      "v_offset": 7199172,
       "v_count": 12741,
-      "t_offset": 7327404,
+      "t_offset": 7352064,
       "t_count": 25470
     },
     {
@@ -616,9 +616,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 13 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 7633044,
+      "v_offset": 7657704,
       "v_count": 9939,
-      "t_offset": 7752312,
+      "t_offset": 7776972,
       "t_count": 19866
     },
     {
@@ -642,9 +642,9 @@
       "kinematic_group": "static",
       "opacity": 0.9,
       "label": "Helical Track Segment 14 (8.0\u00b0 Stepped Shoulder Half-Laps & Split-Tine Bracket Snap Sockets \u2014 Drops Vertically -Z)",
-      "v_offset": 7990704,
+      "v_offset": 8015364,
       "v_count": 16053,
-      "t_offset": 8183340,
+      "t_offset": 8208000,
       "t_count": 32098
     },
     {
@@ -669,9 +669,9 @@
       "opacity": 1.0,
       "label": "Sculpted Heart-Shaped Crimson Apple Topper (#4 PLA \u2014 Contoured ~2.2 mm Thin-Walled Hollow Lantern Shell)",
       "cutaway_candidate": true,
-      "v_offset": 8568516,
+      "v_offset": 8593176,
       "v_count": 2374,
-      "t_offset": 8597004,
+      "t_offset": 8621664,
       "t_count": 4744
     },
     {
@@ -696,9 +696,9 @@
       "opacity": 1.0,
       "label": "Apple Topper Woody Stem (Toolhead 1 Brown PLA \u2014 Sockets into Topper Crown)",
       "cutaway_candidate": false,
-      "v_offset": 8653932,
+      "v_offset": 8678592,
       "v_count": 868,
-      "t_offset": 8664348,
+      "t_offset": 8689008,
       "t_count": 1732
     },
     {
@@ -723,9 +723,9 @@
       "opacity": 1.0,
       "label": "Upper Trunk Crown Collar (Wood Brown PLA \u2014 Seats onto Trunk Top #3)",
       "cutaway_candidate": true,
-      "v_offset": 8685132,
+      "v_offset": 8709792,
       "v_count": 1562,
-      "t_offset": 8703876,
+      "t_offset": 8728536,
       "t_count": 3124
     },
     {
@@ -750,9 +750,9 @@
       "opacity": 1.0,
       "label": "Apple Topper 3D Sculpted Leaf (Translucent Green PETG on Plate 13 \u2014 Snaps into Stem Socket)",
       "cutaway_candidate": false,
-      "v_offset": 8741364,
+      "v_offset": 8766024,
       "v_count": 3186,
-      "t_offset": 8779596,
+      "t_offset": 8804256,
       "t_count": 6368
     },
     {
@@ -777,9 +777,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mercury",
       "label": "Planet Mercury (#1 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 8856012,
+      "v_offset": 8880672,
       "v_count": 4705,
-      "t_offset": 8912472,
+      "t_offset": 8937132,
       "t_count": 9418
     },
     {
@@ -804,9 +804,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mercury",
       "label": "Planet Mercury (#1 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9025488,
+      "v_offset": 9050148,
       "v_count": 1022,
-      "t_offset": 9037752,
+      "t_offset": 9062412,
       "t_count": 2044
     },
     {
@@ -831,9 +831,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mercury",
       "label": "Planet Mercury (#1 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9062280,
+      "v_offset": 9086940,
       "v_count": 678,
-      "t_offset": 9070416,
+      "t_offset": 9095076,
       "t_count": 1352
     },
     {
@@ -858,9 +858,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mercury",
       "label": "Planet Mercury (#1 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9086640,
+      "v_offset": 9111300,
       "v_count": 672,
-      "t_offset": 9094704,
+      "t_offset": 9119364,
       "t_count": 1340
     },
     {
@@ -885,9 +885,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mercury",
       "label": "Planet Mercury (#1 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9110784,
+      "v_offset": 9135444,
       "v_count": 607,
-      "t_offset": 9118068,
+      "t_offset": 9142728,
       "t_count": 1210
     },
     {
@@ -912,9 +912,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mercury",
       "label": "Planet Mercury (#1 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9132588,
+      "v_offset": 9157248,
       "v_count": 607,
-      "t_offset": 9139872,
+      "t_offset": 9164532,
       "t_count": 1210
     },
     {
@@ -939,9 +939,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mercury",
       "label": "Planet Mercury (#1 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9154392,
+      "v_offset": 9179052,
       "v_count": 24,
-      "t_offset": 9154680,
+      "t_offset": 9179340,
       "t_count": 44
     },
     {
@@ -966,9 +966,9 @@
       "opacity": 1.0,
       "planet_id": "planet_venus",
       "label": "Planet Venus (#2 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9155208,
+      "v_offset": 9179868,
       "v_count": 3723,
-      "t_offset": 9199884,
+      "t_offset": 9224544,
       "t_count": 7446
     },
     {
@@ -993,9 +993,9 @@
       "opacity": 1.0,
       "planet_id": "planet_venus",
       "label": "Planet Venus (#2 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9289236,
+      "v_offset": 9313896,
       "v_count": 24,
-      "t_offset": 9289524,
+      "t_offset": 9314184,
       "t_count": 44
     },
     {
@@ -1020,9 +1020,9 @@
       "opacity": 1.0,
       "planet_id": "planet_venus",
       "label": "Planet Venus (#2 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9290052,
+      "v_offset": 9314712,
       "v_count": 348,
-      "t_offset": 9294228,
+      "t_offset": 9318888,
       "t_count": 696
     },
     {
@@ -1047,9 +1047,9 @@
       "opacity": 1.0,
       "planet_id": "planet_venus",
       "label": "Planet Venus (#2 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9302580,
+      "v_offset": 9327240,
       "v_count": 597,
-      "t_offset": 9309744,
+      "t_offset": 9334404,
       "t_count": 1198
     },
     {
@@ -1074,9 +1074,9 @@
       "opacity": 1.0,
       "planet_id": "planet_venus",
       "label": "Planet Venus (#2 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9324120,
+      "v_offset": 9348780,
       "v_count": 516,
-      "t_offset": 9330312,
+      "t_offset": 9354972,
       "t_count": 1032
     },
     {
@@ -1101,9 +1101,9 @@
       "opacity": 1.0,
       "planet_id": "planet_venus",
       "label": "Planet Venus (#2 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9342696,
+      "v_offset": 9367356,
       "v_count": 687,
-      "t_offset": 9350940,
+      "t_offset": 9375600,
       "t_count": 1374
     },
     {
@@ -1128,9 +1128,9 @@
       "opacity": 1.0,
       "planet_id": "planet_venus",
       "label": "Planet Venus (#2 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9367428,
+      "v_offset": 9392088,
       "v_count": 810,
-      "t_offset": 9377148,
+      "t_offset": 9401808,
       "t_count": 1620
     },
     {
@@ -1155,9 +1155,9 @@
       "opacity": 1.0,
       "planet_id": "planet_earth",
       "label": "Planet Earth (#3 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9396588,
+      "v_offset": 9421248,
       "v_count": 3046,
-      "t_offset": 9433140,
+      "t_offset": 9457800,
       "t_count": 6104
     },
     {
@@ -1182,9 +1182,9 @@
       "opacity": 1.0,
       "planet_id": "planet_earth",
       "label": "Planet Earth (#3 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9506388,
+      "v_offset": 9531048,
       "v_count": 548,
-      "t_offset": 9512964,
+      "t_offset": 9537624,
       "t_count": 1092
     },
     {
@@ -1209,9 +1209,9 @@
       "opacity": 1.0,
       "planet_id": "planet_earth",
       "label": "Planet Earth (#3 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9526068,
+      "v_offset": 9550728,
       "v_count": 607,
-      "t_offset": 9533352,
+      "t_offset": 9558012,
       "t_count": 1210
     },
     {
@@ -1236,9 +1236,9 @@
       "opacity": 1.0,
       "planet_id": "planet_earth",
       "label": "Planet Earth (#3 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9547872,
+      "v_offset": 9572532,
       "v_count": 607,
-      "t_offset": 9555156,
+      "t_offset": 9579816,
       "t_count": 1210
     },
     {
@@ -1263,9 +1263,9 @@
       "opacity": 1.0,
       "planet_id": "planet_earth",
       "label": "Planet Earth (#3 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9569676,
+      "v_offset": 9594336,
       "v_count": 152,
-      "t_offset": 9571500,
+      "t_offset": 9596160,
       "t_count": 300
     },
     {
@@ -1290,9 +1290,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mars",
       "label": "Planet Mars (#4 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9575100,
+      "v_offset": 9599760,
       "v_count": 4183,
-      "t_offset": 9625296,
+      "t_offset": 9649956,
       "t_count": 8366
     },
     {
@@ -1317,9 +1317,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mars",
       "label": "Planet Mars (#4 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9725688,
+      "v_offset": 9750348,
       "v_count": 1384,
-      "t_offset": 9742296,
+      "t_offset": 9766956,
       "t_count": 2780
     },
     {
@@ -1344,9 +1344,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mars",
       "label": "Planet Mars (#4 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9775656,
+      "v_offset": 9800316,
       "v_count": 607,
-      "t_offset": 9782940,
+      "t_offset": 9807600,
       "t_count": 1210
     },
     {
@@ -1371,9 +1371,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mars",
       "label": "Planet Mars (#4 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9797460,
+      "v_offset": 9822120,
       "v_count": 1422,
-      "t_offset": 9814524,
+      "t_offset": 9839184,
       "t_count": 2844
     },
     {
@@ -1398,9 +1398,9 @@
       "opacity": 1.0,
       "planet_id": "planet_mars",
       "label": "Planet Mars (#4 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9848652,
+      "v_offset": 9873312,
       "v_count": 24,
-      "t_offset": 9848940,
+      "t_offset": 9873600,
       "t_count": 44
     },
     {
@@ -1425,9 +1425,9 @@
       "opacity": 1.0,
       "planet_id": "planet_jupiter",
       "label": "Planet Jupiter (#5 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 9849468,
+      "v_offset": 9874128,
       "v_count": 4533,
-      "t_offset": 9903864,
+      "t_offset": 9928524,
       "t_count": 9066
     },
     {
@@ -1452,9 +1452,9 @@
       "opacity": 1.0,
       "planet_id": "planet_jupiter",
       "label": "Planet Jupiter (#5 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10012656,
+      "v_offset": 10037316,
       "v_count": 504,
-      "t_offset": 10018704,
+      "t_offset": 10043364,
       "t_count": 1008
     },
     {
@@ -1479,9 +1479,9 @@
       "opacity": 1.0,
       "planet_id": "planet_jupiter",
       "label": "Planet Jupiter (#5 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10030800,
+      "v_offset": 10055460,
       "v_count": 1095,
-      "t_offset": 10043940,
+      "t_offset": 10068600,
       "t_count": 2190
     },
     {
@@ -1506,9 +1506,9 @@
       "opacity": 1.0,
       "planet_id": "planet_jupiter",
       "label": "Planet Jupiter (#5 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10070220,
+      "v_offset": 10094880,
       "v_count": 560,
-      "t_offset": 10076940,
+      "t_offset": 10101600,
       "t_count": 1120
     },
     {
@@ -1533,9 +1533,9 @@
       "opacity": 1.0,
       "planet_id": "planet_jupiter",
       "label": "Planet Jupiter (#5 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10090380,
+      "v_offset": 10115040,
       "v_count": 360,
-      "t_offset": 10094700,
+      "t_offset": 10119360,
       "t_count": 720
     },
     {
@@ -1560,9 +1560,9 @@
       "opacity": 1.0,
       "planet_id": "planet_jupiter",
       "label": "Planet Jupiter (#5 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10103340,
+      "v_offset": 10128000,
       "v_count": 510,
-      "t_offset": 10109460,
+      "t_offset": 10134120,
       "t_count": 1016
     },
     {
@@ -1587,9 +1587,9 @@
       "opacity": 1.0,
       "planet_id": "planet_jupiter",
       "label": "Planet Jupiter (#5 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10121652,
+      "v_offset": 10146312,
       "v_count": 16,
-      "t_offset": 10121844,
+      "t_offset": 10146504,
       "t_count": 28
     },
     {
@@ -1614,9 +1614,9 @@
       "opacity": 1.0,
       "planet_id": "planet_jupiter",
       "label": "Planet Jupiter (#5 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10122180,
+      "v_offset": 10146840,
       "v_count": 782,
-      "t_offset": 10131564,
+      "t_offset": 10156224,
       "t_count": 1564
     },
     {
@@ -1641,9 +1641,9 @@
       "opacity": 1.0,
       "planet_id": "planet_saturn",
       "label": "Planet Saturn (#6 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10150332,
+      "v_offset": 10174992,
       "v_count": 676,
-      "t_offset": 10158444,
+      "t_offset": 10183104,
       "t_count": 1352
     },
     {
@@ -1668,9 +1668,9 @@
       "opacity": 1.0,
       "planet_id": "planet_saturn",
       "label": "Planet Saturn (#6 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10174668,
+      "v_offset": 10199328,
       "v_count": 308,
-      "t_offset": 10178364,
+      "t_offset": 10203024,
       "t_count": 616
     },
     {
@@ -1695,9 +1695,9 @@
       "opacity": 1.0,
       "planet_id": "planet_saturn",
       "label": "Planet Saturn (#6 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10185756,
+      "v_offset": 10210416,
       "v_count": 2771,
-      "t_offset": 10219008,
+      "t_offset": 10243668,
       "t_count": 5538
     },
     {
@@ -1722,9 +1722,9 @@
       "opacity": 1.0,
       "planet_id": "planet_saturn",
       "label": "Planet Saturn (#6 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10285464,
+      "v_offset": 10310124,
       "v_count": 468,
-      "t_offset": 10291080,
+      "t_offset": 10315740,
       "t_count": 936
     },
     {
@@ -1749,9 +1749,9 @@
       "opacity": 1.0,
       "planet_id": "planet_saturn",
       "label": "Planet Saturn (#6 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10302312,
+      "v_offset": 10326972,
       "v_count": 308,
-      "t_offset": 10306008,
+      "t_offset": 10330668,
       "t_count": 616
     },
     {
@@ -1776,9 +1776,9 @@
       "opacity": 1.0,
       "planet_id": "planet_saturn",
       "label": "Planet Saturn (#6 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10313400,
+      "v_offset": 10338060,
       "v_count": 308,
-      "t_offset": 10317096,
+      "t_offset": 10341756,
       "t_count": 616
     },
     {
@@ -1803,9 +1803,9 @@
       "opacity": 1.0,
       "planet_id": "planet_saturn",
       "label": "Planet Saturn (#6 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10324488,
+      "v_offset": 10349148,
       "v_count": 12,
-      "t_offset": 10324632,
+      "t_offset": 10349292,
       "t_count": 20
     },
     {
@@ -1830,9 +1830,9 @@
       "opacity": 1.0,
       "planet_id": "planet_saturn",
       "label": "Planet Saturn (#6 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10324872,
+      "v_offset": 10349532,
       "v_count": 468,
-      "t_offset": 10330488,
+      "t_offset": 10355148,
       "t_count": 936
     },
     {
@@ -1857,9 +1857,9 @@
       "opacity": 1.0,
       "planet_id": "planet_uranus",
       "label": "Planet Uranus (#7 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10341720,
+      "v_offset": 10366380,
       "v_count": 3142,
-      "t_offset": 10379424,
+      "t_offset": 10404084,
       "t_count": 6280
     },
     {
@@ -1884,9 +1884,9 @@
       "opacity": 1.0,
       "planet_id": "planet_uranus",
       "label": "Planet Uranus (#7 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10454784,
+      "v_offset": 10479444,
       "v_count": 554,
-      "t_offset": 10461432,
+      "t_offset": 10486092,
       "t_count": 1112
     },
     {
@@ -1911,9 +1911,9 @@
       "opacity": 1.0,
       "planet_id": "planet_uranus",
       "label": "Planet Uranus (#7 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10474776,
+      "v_offset": 10499436,
       "v_count": 28,
-      "t_offset": 10475112,
+      "t_offset": 10499772,
       "t_count": 52
     },
     {
@@ -1938,9 +1938,9 @@
       "opacity": 1.0,
       "planet_id": "planet_uranus",
       "label": "Planet Uranus (#7 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10475736,
+      "v_offset": 10500396,
       "v_count": 468,
-      "t_offset": 10481352,
+      "t_offset": 10506012,
       "t_count": 936
     },
     {
@@ -1965,9 +1965,9 @@
       "opacity": 1.0,
       "planet_id": "planet_uranus",
       "label": "Planet Uranus (#7 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10492584,
+      "v_offset": 10517244,
       "v_count": 981,
-      "t_offset": 10504356,
+      "t_offset": 10529016,
       "t_count": 1962
     },
     {
@@ -1992,9 +1992,9 @@
       "opacity": 1.0,
       "planet_id": "planet_neptune",
       "label": "Planet Neptune (#8 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10527900,
+      "v_offset": 10552560,
       "v_count": 3494,
-      "t_offset": 10569828,
+      "t_offset": 10594488,
       "t_count": 6984
     },
     {
@@ -2019,9 +2019,9 @@
       "opacity": 1.0,
       "planet_id": "planet_neptune",
       "label": "Planet Neptune (#8 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10653636,
+      "v_offset": 10678296,
       "v_count": 1165,
-      "t_offset": 10667616,
+      "t_offset": 10692276,
       "t_count": 2334
     },
     {
@@ -2046,9 +2046,9 @@
       "opacity": 1.0,
       "planet_id": "planet_neptune",
       "label": "Planet Neptune (#8 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10695624,
+      "v_offset": 10720284,
       "v_count": 28,
-      "t_offset": 10695960,
+      "t_offset": 10720620,
       "t_count": 52
     },
     {
@@ -2073,9 +2073,9 @@
       "opacity": 1.0,
       "planet_id": "planet_neptune",
       "label": "Planet Neptune (#8 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10696584,
+      "v_offset": 10721244,
       "v_count": 838,
-      "t_offset": 10706640,
+      "t_offset": 10731300,
       "t_count": 1676
     },
     {
@@ -2100,9 +2100,9 @@
       "opacity": 1.0,
       "planet_id": "planet_neptune",
       "label": "Planet Neptune (#8 \u2014 Larger 4-Color Sculpted Planet with Self-Centering Snap-Click Socket & Magnetic Switch LED)",
-      "v_offset": 10726752,
+      "v_offset": 10751412,
       "v_count": 936,
-      "t_offset": 10737984,
+      "t_offset": 10762644,
       "t_count": 1872
     },
     {
@@ -2126,9 +2126,9 @@
       "kinematic_group": "magic_wand",
       "opacity": 1.0,
       "label": "Magic_LED_Wand (\u00d88\u00d72 mm Magnet in Star Tip \u2014 Docks Upright in +30\u00b0 Root-Flare Holster)",
-      "v_offset": 10760448,
+      "v_offset": 10785108,
       "v_count": 552,
-      "t_offset": 10767072,
+      "t_offset": 10791732,
       "t_count": 1104
     },
     {
@@ -2152,9 +2152,9 @@
       "kinematic_group": "magic_wand",
       "opacity": 1.0,
       "label": "Magic_LED_Wand (\u00d88\u00d72 mm Magnet in Star Tip \u2014 Docks Upright in +30\u00b0 Root-Flare Holster)",
-      "v_offset": 10780320,
+      "v_offset": 10804980,
       "v_count": 252,
-      "t_offset": 10783344,
+      "t_offset": 10808004,
       "t_count": 500
     },
     {
@@ -2178,9 +2178,9 @@
       "kinematic_group": "magic_wand",
       "opacity": 1.0,
       "label": "Magic_LED_Wand (\u00d88\u00d72 mm Magnet in Star Tip \u2014 Docks Upright in +30\u00b0 Root-Flare Holster)",
-      "v_offset": 10789344,
+      "v_offset": 10814004,
       "v_count": 134,
-      "t_offset": 10790952,
+      "t_offset": 10815612,
       "t_count": 264
     },
     {
@@ -2204,9 +2204,9 @@
       "kinematic_group": "magic_wand",
       "opacity": 1.0,
       "label": "Magic_LED_Wand (\u00d88\u00d72 mm Magnet in Star Tip \u2014 Docks Upright in +30\u00b0 Root-Flare Holster)",
-      "v_offset": 10794120,
+      "v_offset": 10818780,
       "v_count": 276,
-      "t_offset": 10797432,
+      "t_offset": 10822092,
       "t_count": 552
     },
     {
@@ -2230,9 +2230,9 @@
       "kinematic_group": "dynamic_marble",
       "opacity": 1.0,
       "label": "Glowing 25 mm Rolling Apple Marble (Quarter-Turn Twist-Lock Hemispheres A+B + Bambu KC012/KC013 Y-Shape 3-LED)",
-      "v_offset": 10804056,
+      "v_offset": 10828716,
       "v_count": 2788,
-      "t_offset": 10837512,
+      "t_offset": 10862172,
       "t_count": 5568
     },
     {
@@ -2260,9 +2260,9 @@
         0.0,
         57.2
       ],
-      "v_offset": 10904328,
+      "v_offset": 10928988,
       "v_count": 1529,
-      "t_offset": 10922676,
+      "t_offset": 10947336,
       "t_count": 3058
     },
     {
@@ -2285,9 +2285,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 10959372,
+      "v_offset": 10984032,
       "v_count": 3605,
-      "t_offset": 11002632,
+      "t_offset": 11027292,
       "t_count": 7210
     },
     {
@@ -2310,9 +2310,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 11089152,
+      "v_offset": 11113812,
       "v_count": 3609,
-      "t_offset": 11132460,
+      "t_offset": 11157120,
       "t_count": 7218
     },
     {
@@ -2335,9 +2335,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 11219076,
+      "v_offset": 11243736,
       "v_count": 3609,
-      "t_offset": 11262384,
+      "t_offset": 11287044,
       "t_count": 7218
     },
     {
@@ -2360,9 +2360,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 11349000,
+      "v_offset": 11373660,
       "v_count": 3605,
-      "t_offset": 11392260,
+      "t_offset": 11416920,
       "t_count": 7210
     },
     {
@@ -2385,9 +2385,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 11478780,
+      "v_offset": 11503440,
       "v_count": 3609,
-      "t_offset": 11522088,
+      "t_offset": 11546748,
       "t_count": 7218
     },
     {
@@ -2410,9 +2410,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 11608704,
+      "v_offset": 11633364,
       "v_count": 3609,
-      "t_offset": 11652012,
+      "t_offset": 11676672,
       "t_count": 7218
     },
     {
@@ -2435,9 +2435,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 11738628,
+      "v_offset": 11763288,
       "v_count": 3591,
-      "t_offset": 11781720,
+      "t_offset": 11806380,
       "t_count": 7182
     },
     {
@@ -2460,9 +2460,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 11867904,
+      "v_offset": 11892564,
       "v_count": 3603,
-      "t_offset": 11911140,
+      "t_offset": 11935800,
       "t_count": 7206
     },
     {
@@ -2485,9 +2485,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 11997612,
+      "v_offset": 12022272,
       "v_count": 3603,
-      "t_offset": 12040848,
+      "t_offset": 12065508,
       "t_count": 7206
     },
     {
@@ -2510,9 +2510,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 12127320,
+      "v_offset": 12151980,
       "v_count": 3615,
-      "t_offset": 12170700,
+      "t_offset": 12195360,
       "t_count": 7230
     },
     {
@@ -2535,9 +2535,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 12257460,
+      "v_offset": 12282120,
       "v_count": 3619,
-      "t_offset": 12300888,
+      "t_offset": 12325548,
       "t_count": 7238
     },
     {
@@ -2560,9 +2560,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 12387744,
+      "v_offset": 12412404,
       "v_count": 3623,
-      "t_offset": 12431220,
+      "t_offset": 12455880,
       "t_count": 7246
     },
     {
@@ -2585,9 +2585,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 12518172,
+      "v_offset": 12542832,
       "v_count": 3617,
-      "t_offset": 12561576,
+      "t_offset": 12586236,
       "t_count": 7234
     },
     {
@@ -2610,9 +2610,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 12648384,
+      "v_offset": 12673044,
       "v_count": 3613,
-      "t_offset": 12691740,
+      "t_offset": 12716400,
       "t_count": 7226
     },
     {
@@ -2635,9 +2635,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 12778452,
+      "v_offset": 12803112,
       "v_count": 3617,
-      "t_offset": 12821856,
+      "t_offset": 12846516,
       "t_count": 7234
     },
     {
@@ -2660,9 +2660,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 12908664,
+      "v_offset": 12933324,
       "v_count": 3617,
-      "t_offset": 12952068,
+      "t_offset": 12976728,
       "t_count": 7234
     },
     {
@@ -2685,9 +2685,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 13038876,
+      "v_offset": 13063536,
       "v_count": 3605,
-      "t_offset": 13082136,
+      "t_offset": 13106796,
       "t_count": 7210
     },
     {
@@ -2710,9 +2710,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 13168656,
+      "v_offset": 13193316,
       "v_count": 3617,
-      "t_offset": 13212060,
+      "t_offset": 13236720,
       "t_count": 7234
     },
     {
@@ -2735,9 +2735,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 13298868,
+      "v_offset": 13323528,
       "v_count": 3611,
-      "t_offset": 13342200,
+      "t_offset": 13366860,
       "t_count": 7222
     },
     {
@@ -2760,9 +2760,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 13428864,
+      "v_offset": 13453524,
       "v_count": 3607,
-      "t_offset": 13472148,
+      "t_offset": 13496808,
       "t_count": 7214
     },
     {
@@ -2785,9 +2785,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 13558716,
+      "v_offset": 13583376,
       "v_count": 3611,
-      "t_offset": 13602048,
+      "t_offset": 13626708,
       "t_count": 7222
     },
     {
@@ -2810,9 +2810,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 13688712,
+      "v_offset": 13713372,
       "v_count": 3615,
-      "t_offset": 13732092,
+      "t_offset": 13756752,
       "t_count": 7230
     },
     {
@@ -2835,9 +2835,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 13818852,
+      "v_offset": 13843512,
       "v_count": 3617,
-      "t_offset": 13862256,
+      "t_offset": 13886916,
       "t_count": 7234
     },
     {
@@ -2860,9 +2860,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 13949064,
+      "v_offset": 13973724,
       "v_count": 3613,
-      "t_offset": 13992420,
+      "t_offset": 14017080,
       "t_count": 7226
     },
     {
@@ -2885,9 +2885,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 14079132,
+      "v_offset": 14103792,
       "v_count": 3617,
-      "t_offset": 14122536,
+      "t_offset": 14147196,
       "t_count": 7234
     },
     {
@@ -2910,9 +2910,9 @@
       "toolhead": 1,
       "color": "#4A2F1D",
       "kinematic_group": "static",
-      "v_offset": 14209344,
+      "v_offset": 14234004,
       "v_count": 3618,
-      "t_offset": 14252760,
+      "t_offset": 14277420,
       "t_count": 7236
     }
   ],
@@ -3174,9 +3174,9 @@
         {
           "name": "trunk_base",
           "color": "#4A2F1D",
-          "v_offset": 14339592,
+          "v_offset": 14364252,
           "v_count": 31901,
-          "t_offset": 14722404,
+          "t_offset": 14747064,
           "t_count": 63850
         }
       ]
@@ -3189,57 +3189,57 @@
         {
           "name": "Bottom_Electronics_Lid",
           "color": "#4A2F1D",
-          "v_offset": 15488604,
+          "v_offset": 15513264,
           "v_count": 4512,
-          "t_offset": 15542748,
+          "t_offset": 15567408,
           "t_count": 9048
         },
         {
           "name": "trunk_mid",
           "color": "#4A2F1D",
-          "v_offset": 15651324,
+          "v_offset": 15675984,
           "v_count": 2872,
-          "t_offset": 15685788,
+          "t_offset": 15710448,
           "t_count": 5764
         },
         {
           "name": "trunk_top",
           "color": "#4A2F1D",
-          "v_offset": 15754956,
-          "v_count": 4271,
-          "t_offset": 15806208,
-          "t_count": 8558
+          "v_offset": 15779616,
+          "v_count": 4956,
+          "t_offset": 15839088,
+          "t_count": 9928
         },
         {
           "name": "Conduit_Cover_Strip_Mid",
           "color": "#4A2F1D",
-          "v_offset": 15908904,
+          "v_offset": 15958224,
           "v_count": 24,
-          "t_offset": 15909192,
+          "t_offset": 15958512,
           "t_count": 44
         },
         {
           "name": "Conduit_Cover_Strip_Top",
           "color": "#4A2F1D",
-          "v_offset": 15909720,
+          "v_offset": 15959040,
           "v_count": 24,
-          "t_offset": 15910008,
+          "t_offset": 15959328,
           "t_count": 44
         },
         {
           "name": "Conduit_Cover_Strip_Base",
           "color": "#4A2F1D",
-          "v_offset": 15910536,
+          "v_offset": 15959856,
           "v_count": 24,
-          "t_offset": 15910824,
+          "t_offset": 15960144,
           "t_count": 44
         },
         {
           "name": "Motor_Clutch_Driver",
           "color": "#4A2F1D",
-          "v_offset": 15911352,
+          "v_offset": 15960672,
           "v_count": 1533,
-          "t_offset": 15929748,
+          "t_offset": 15979068,
           "t_count": 3066
         }
       ]
@@ -3252,97 +3252,97 @@
         {
           "name": "bracket_01",
           "color": "#4A2F1D",
-          "v_offset": 15966540,
+          "v_offset": 16015860,
           "v_count": 3984,
-          "t_offset": 16014348,
+          "t_offset": 16063668,
           "t_count": 7968
         },
         {
           "name": "bracket_12",
           "color": "#4A2F1D",
-          "v_offset": 16109964,
+          "v_offset": 16159284,
           "v_count": 4003,
-          "t_offset": 16158000,
+          "t_offset": 16207320,
           "t_count": 8006
         },
         {
           "name": "bracket_02",
           "color": "#4A2F1D",
-          "v_offset": 16254072,
+          "v_offset": 16303392,
           "v_count": 3988,
-          "t_offset": 16301928,
+          "t_offset": 16351248,
           "t_count": 7976
         },
         {
           "name": "bracket_11",
           "color": "#4A2F1D",
-          "v_offset": 16397640,
+          "v_offset": 16446960,
           "v_count": 3999,
-          "t_offset": 16445628,
+          "t_offset": 16494948,
           "t_count": 7998
         },
         {
           "name": "bracket_03",
           "color": "#4A2F1D",
-          "v_offset": 16541604,
+          "v_offset": 16590924,
           "v_count": 3988,
-          "t_offset": 16589460,
+          "t_offset": 16638780,
           "t_count": 7976
         },
         {
           "name": "bracket_10",
           "color": "#4A2F1D",
-          "v_offset": 16685172,
+          "v_offset": 16734492,
           "v_count": 3995,
-          "t_offset": 16733112,
+          "t_offset": 16782432,
           "t_count": 7990
         },
         {
           "name": "bracket_04",
           "color": "#4A2F1D",
-          "v_offset": 16828992,
+          "v_offset": 16878312,
           "v_count": 3984,
-          "t_offset": 16876800,
+          "t_offset": 16926120,
           "t_count": 7968
         },
         {
           "name": "bracket_09",
           "color": "#4A2F1D",
-          "v_offset": 16972416,
+          "v_offset": 17021736,
           "v_count": 3983,
-          "t_offset": 17020212,
+          "t_offset": 17069532,
           "t_count": 7966
         },
         {
           "name": "bracket_05",
           "color": "#4A2F1D",
-          "v_offset": 17115804,
+          "v_offset": 17165124,
           "v_count": 3988,
-          "t_offset": 17163660,
+          "t_offset": 17212980,
           "t_count": 7976
         },
         {
           "name": "bracket_08",
           "color": "#4A2F1D",
-          "v_offset": 17259372,
+          "v_offset": 17308692,
           "v_count": 3983,
-          "t_offset": 17307168,
+          "t_offset": 17356488,
           "t_count": 7966
         },
         {
           "name": "bracket_06",
           "color": "#4A2F1D",
-          "v_offset": 17402760,
+          "v_offset": 17452080,
           "v_count": 3988,
-          "t_offset": 17450616,
+          "t_offset": 17499936,
           "t_count": 7976
         },
         {
           "name": "bracket_07",
           "color": "#4A2F1D",
-          "v_offset": 17546328,
+          "v_offset": 17595648,
           "v_count": 3971,
-          "t_offset": 17593980,
+          "t_offset": 17643300,
           "t_count": 7942
         }
       ]
@@ -3355,113 +3355,113 @@
         {
           "name": "bracket_13",
           "color": "#4A2F1D",
-          "v_offset": 17689284,
+          "v_offset": 17738604,
           "v_count": 3997,
-          "t_offset": 17737248,
+          "t_offset": 17786568,
           "t_count": 7994
         },
         {
           "name": "bracket_26",
           "color": "#4A2F1D",
-          "v_offset": 17833176,
+          "v_offset": 17882496,
           "v_count": 4004,
-          "t_offset": 17881224,
+          "t_offset": 17930544,
           "t_count": 8008
         },
         {
           "name": "bracket_14",
           "color": "#4A2F1D",
-          "v_offset": 17977320,
+          "v_offset": 18026640,
           "v_count": 3993,
-          "t_offset": 18025236,
+          "t_offset": 18074556,
           "t_count": 7986
         },
         {
           "name": "bracket_25",
           "color": "#4A2F1D",
-          "v_offset": 18121068,
+          "v_offset": 18170388,
           "v_count": 4000,
-          "t_offset": 18169068,
+          "t_offset": 18218388,
           "t_count": 8000
         },
         {
           "name": "bracket_15",
           "color": "#4A2F1D",
-          "v_offset": 18265068,
+          "v_offset": 18314388,
           "v_count": 3997,
-          "t_offset": 18313032,
+          "t_offset": 18362352,
           "t_count": 7994
         },
         {
           "name": "bracket_24",
           "color": "#4A2F1D",
-          "v_offset": 18408960,
+          "v_offset": 18458280,
           "v_count": 3994,
-          "t_offset": 18456888,
+          "t_offset": 18506208,
           "t_count": 7988
         },
         {
           "name": "bracket_16",
           "color": "#4A2F1D",
-          "v_offset": 18552744,
+          "v_offset": 18602064,
           "v_count": 3997,
-          "t_offset": 18600708,
+          "t_offset": 18650028,
           "t_count": 7994
         },
         {
           "name": "bracket_23",
           "color": "#4A2F1D",
-          "v_offset": 18696636,
+          "v_offset": 18745956,
           "v_count": 3998,
-          "t_offset": 18744612,
+          "t_offset": 18793932,
           "t_count": 7996
         },
         {
           "name": "bracket_17",
           "color": "#4A2F1D",
-          "v_offset": 18840564,
+          "v_offset": 18889884,
           "v_count": 3985,
-          "t_offset": 18888384,
+          "t_offset": 18937704,
           "t_count": 7970
         },
         {
           "name": "bracket_22",
           "color": "#4A2F1D",
-          "v_offset": 18984024,
+          "v_offset": 19033344,
           "v_count": 3998,
-          "t_offset": 19032000,
+          "t_offset": 19081320,
           "t_count": 7996
         },
         {
           "name": "bracket_18",
           "color": "#4A2F1D",
-          "v_offset": 19127952,
+          "v_offset": 19177272,
           "v_count": 3996,
-          "t_offset": 19175904,
+          "t_offset": 19225224,
           "t_count": 7992
         },
         {
           "name": "bracket_21",
           "color": "#4A2F1D",
-          "v_offset": 19271808,
+          "v_offset": 19321128,
           "v_count": 3994,
-          "t_offset": 19319736,
+          "t_offset": 19369056,
           "t_count": 7988
         },
         {
           "name": "bracket_19",
           "color": "#4A2F1D",
-          "v_offset": 19415592,
+          "v_offset": 19464912,
           "v_count": 3994,
-          "t_offset": 19463520,
+          "t_offset": 19512840,
           "t_count": 7988
         },
         {
           "name": "bracket_20",
           "color": "#4A2F1D",
-          "v_offset": 19559376,
+          "v_offset": 19608696,
           "v_count": 3990,
-          "t_offset": 19607256,
+          "t_offset": 19656576,
           "t_count": 7980
         }
       ]
@@ -3474,9 +3474,9 @@
         {
           "name": "track_seg_01",
           "color": "#00A86B",
-          "v_offset": 19703016,
+          "v_offset": 19752336,
           "v_count": 13103,
-          "t_offset": 19860252,
+          "t_offset": 19909572,
           "t_count": 26198
         }
       ]
@@ -3489,9 +3489,9 @@
         {
           "name": "track_seg_02",
           "color": "#00A86B",
-          "v_offset": 20174628,
+          "v_offset": 20223948,
           "v_count": 13412,
-          "t_offset": 20335572,
+          "t_offset": 20384892,
           "t_count": 26816
         }
       ]
@@ -3504,9 +3504,9 @@
         {
           "name": "track_seg_03",
           "color": "#00A86B",
-          "v_offset": 20657364,
+          "v_offset": 20706684,
           "v_count": 14500,
-          "t_offset": 20831364,
+          "t_offset": 20880684,
           "t_count": 28992
         }
       ]
@@ -3519,9 +3519,9 @@
         {
           "name": "track_seg_04",
           "color": "#00A86B",
-          "v_offset": 21179268,
+          "v_offset": 21228588,
           "v_count": 12092,
-          "t_offset": 21324372,
+          "t_offset": 21373692,
           "t_count": 24176
         }
       ]
@@ -3534,17 +3534,17 @@
         {
           "name": "track_seg_05",
           "color": "#00A86B",
-          "v_offset": 21614484,
+          "v_offset": 21663804,
           "v_count": 11899,
-          "t_offset": 21757272,
+          "t_offset": 21806592,
           "t_count": 23790
         },
         {
           "name": "track_seg_13",
           "color": "#00A86B",
-          "v_offset": 22042752,
+          "v_offset": 22092072,
           "v_count": 9899,
-          "t_offset": 22161540,
+          "t_offset": 22210860,
           "t_count": 19786
         }
       ]
@@ -3557,17 +3557,17 @@
         {
           "name": "track_seg_06",
           "color": "#00A86B",
-          "v_offset": 22398972,
+          "v_offset": 22448292,
           "v_count": 12251,
-          "t_offset": 22545984,
+          "t_offset": 22595304,
           "t_count": 24498
         },
         {
           "name": "track_seg_12",
           "color": "#00A86B",
-          "v_offset": 22839960,
+          "v_offset": 22889280,
           "v_count": 11786,
-          "t_offset": 22981392,
+          "t_offset": 23030712,
           "t_count": 23560
         }
       ]
@@ -3580,17 +3580,17 @@
         {
           "name": "track_seg_07",
           "color": "#00A86B",
-          "v_offset": 23264112,
+          "v_offset": 23313432,
           "v_count": 10533,
-          "t_offset": 23390508,
+          "t_offset": 23439828,
           "t_count": 21058
         },
         {
           "name": "track_seg_11",
           "color": "#00A86B",
-          "v_offset": 23643204,
+          "v_offset": 23692524,
           "v_count": 10077,
-          "t_offset": 23764128,
+          "t_offset": 23813448,
           "t_count": 20142
         }
       ]
@@ -3603,17 +3603,17 @@
         {
           "name": "track_seg_08",
           "color": "#00A86B",
-          "v_offset": 24005832,
+          "v_offset": 24055152,
           "v_count": 12005,
-          "t_offset": 24149892,
+          "t_offset": 24199212,
           "t_count": 24010
         },
         {
           "name": "track_seg_10",
           "color": "#00A86B",
-          "v_offset": 24438012,
+          "v_offset": 24487332,
           "v_count": 11803,
-          "t_offset": 24579648,
+          "t_offset": 24628968,
           "t_count": 23598
         }
       ]
@@ -3626,25 +3626,25 @@
         {
           "name": "track_seg_09",
           "color": "#00A86B",
-          "v_offset": 24862824,
+          "v_offset": 24912144,
           "v_count": 10627,
-          "t_offset": 24990348,
+          "t_offset": 25039668,
           "t_count": 21250
         },
         {
           "name": "track_seg_14_top_entry",
           "color": "#00A86B",
-          "v_offset": 25245348,
+          "v_offset": 25294668,
           "v_count": 15896,
-          "t_offset": 25436100,
+          "t_offset": 25485420,
           "t_count": 31784
         },
         {
           "name": "apple_green_leaf",
           "color": "#00A86B",
-          "v_offset": 25817508,
+          "v_offset": 25866828,
           "v_count": 3071,
-          "t_offset": 25854360,
+          "t_offset": 25903680,
           "t_count": 6138
         }
       ]
@@ -3657,17 +3657,17 @@
         {
           "name": "auger_lower",
           "color": "#D4AF37",
-          "v_offset": 25928016,
+          "v_offset": 25977336,
           "v_count": 10868,
-          "t_offset": 26058432,
+          "t_offset": 26107752,
           "t_count": 21732
         },
         {
           "name": "auger_upper",
           "color": "#D4AF37",
-          "v_offset": 26319216,
+          "v_offset": 26368536,
           "v_count": 10550,
-          "t_offset": 26445816,
+          "t_offset": 26495136,
           "t_count": 21096
         }
       ]
@@ -3680,97 +3680,97 @@
         {
           "name": "apple_hemisphere_a_01",
           "color": "#C41E3A",
-          "v_offset": 26698968,
+          "v_offset": 26748288,
           "v_count": 1350,
-          "t_offset": 26715168,
+          "t_offset": 26764488,
           "t_count": 2696
         },
         {
           "name": "apple_hemisphere_a_02",
           "color": "#C41E3A",
-          "v_offset": 26747520,
+          "v_offset": 26796840,
           "v_count": 1350,
-          "t_offset": 26763720,
+          "t_offset": 26813040,
           "t_count": 2696
         },
         {
           "name": "apple_hemisphere_a_03",
           "color": "#C41E3A",
-          "v_offset": 26796072,
+          "v_offset": 26845392,
           "v_count": 1350,
-          "t_offset": 26812272,
+          "t_offset": 26861592,
           "t_count": 2696
         },
         {
           "name": "apple_hemisphere_a_04",
           "color": "#C41E3A",
-          "v_offset": 26844624,
+          "v_offset": 26893944,
           "v_count": 1350,
-          "t_offset": 26860824,
+          "t_offset": 26910144,
           "t_count": 2696
         },
         {
           "name": "apple_hemisphere_a_05",
           "color": "#C41E3A",
-          "v_offset": 26893176,
+          "v_offset": 26942496,
           "v_count": 1350,
-          "t_offset": 26909376,
+          "t_offset": 26958696,
           "t_count": 2696
         },
         {
           "name": "apple_hemisphere_a_06",
           "color": "#C41E3A",
-          "v_offset": 26941728,
+          "v_offset": 26991048,
           "v_count": 1350,
-          "t_offset": 26957928,
+          "t_offset": 27007248,
           "t_count": 2696
         },
         {
           "name": "apple_hemisphere_b_01",
           "color": "#C41E3A",
-          "v_offset": 26990280,
+          "v_offset": 27039600,
           "v_count": 1454,
-          "t_offset": 27007728,
+          "t_offset": 27057048,
           "t_count": 2904
         },
         {
           "name": "apple_hemisphere_b_02",
           "color": "#C41E3A",
-          "v_offset": 27042576,
+          "v_offset": 27091896,
           "v_count": 1454,
-          "t_offset": 27060024,
+          "t_offset": 27109344,
           "t_count": 2904
         },
         {
           "name": "apple_hemisphere_b_03",
           "color": "#C41E3A",
-          "v_offset": 27094872,
+          "v_offset": 27144192,
           "v_count": 1454,
-          "t_offset": 27112320,
+          "t_offset": 27161640,
           "t_count": 2904
         },
         {
           "name": "apple_hemisphere_b_04",
           "color": "#C41E3A",
-          "v_offset": 27147168,
+          "v_offset": 27196488,
           "v_count": 1454,
-          "t_offset": 27164616,
+          "t_offset": 27213936,
           "t_count": 2904
         },
         {
           "name": "apple_hemisphere_b_05",
           "color": "#C41E3A",
-          "v_offset": 27199464,
+          "v_offset": 27248784,
           "v_count": 1454,
-          "t_offset": 27216912,
+          "t_offset": 27266232,
           "t_count": 2904
         },
         {
           "name": "apple_hemisphere_b_06",
           "color": "#C41E3A",
-          "v_offset": 27251760,
+          "v_offset": 27301080,
           "v_count": 1454,
-          "t_offset": 27269208,
+          "t_offset": 27318528,
           "t_count": 2904
         }
       ]
@@ -3783,57 +3783,57 @@
         {
           "name": "golden_apple_topper (apple_red_shell)",
           "color": "#C41E3A",
-          "v_offset": 27304056,
+          "v_offset": 27353376,
           "v_count": 2374,
-          "t_offset": 27332544,
+          "t_offset": 27381864,
           "t_count": 4744
         },
         {
           "name": "golden_apple_topper (apple_brown_stem)",
           "color": "#4A2F1D",
-          "v_offset": 27389472,
+          "v_offset": 27438792,
           "v_count": 880,
-          "t_offset": 27400032,
+          "t_offset": 27449352,
           "t_count": 1756
         },
         {
           "name": "golden_apple_topper (apple_brown_trunk_collar_1)",
           "color": "#4A2F1D",
-          "v_offset": 27421104,
+          "v_offset": 27470424,
           "v_count": 1562,
-          "t_offset": 27439848,
+          "t_offset": 27489168,
           "t_count": 3124
         },
         {
           "name": "Magic_LED_Wand (wand_gold_star)",
           "color": "#D4AF37",
-          "v_offset": 27477336,
+          "v_offset": 27526656,
           "v_count": 552,
-          "t_offset": 27483960,
+          "t_offset": 27533280,
           "t_count": 1104
         },
         {
           "name": "Magic_LED_Wand (wand_gold_pommel_1)",
           "color": "#D4AF37",
-          "v_offset": 27497208,
+          "v_offset": 27546528,
           "v_count": 252,
-          "t_offset": 27500232,
+          "t_offset": 27549552,
           "t_count": 500
         },
         {
           "name": "Magic_LED_Wand (wand_brown_shaft)",
           "color": "#4A2F1D",
-          "v_offset": 27506232,
+          "v_offset": 27555552,
           "v_count": 134,
-          "t_offset": 27507840,
+          "t_offset": 27557160,
           "t_count": 264
         },
         {
           "name": "Magic_LED_Wand (wand_crimson_bezel)",
           "color": "#C41E3A",
-          "v_offset": 27511008,
+          "v_offset": 27560328,
           "v_count": 276,
-          "t_offset": 27514320,
+          "t_offset": 27563640,
           "t_count": 552
         }
       ]
@@ -3846,281 +3846,281 @@
         {
           "name": "planet_mercury (mercury_basalt_core)",
           "color": "#4A2F1D",
-          "v_offset": 27520944,
+          "v_offset": 27570264,
           "v_count": 4705,
-          "t_offset": 27577404,
+          "t_offset": 27626724,
           "t_count": 9418
         },
         {
           "name": "planet_mercury (mercury_gold_caloris_basin)",
           "color": "#D4AF37",
-          "v_offset": 27690420,
+          "v_offset": 27739740,
           "v_count": 1022,
-          "t_offset": 27702684,
+          "t_offset": 27752004,
           "t_count": 2044
         },
         {
           "name": "planet_mercury (mercury_terracotta_craters_4)",
           "color": "#C41E3A",
-          "v_offset": 27727212,
+          "v_offset": 27776532,
           "v_count": 678,
-          "t_offset": 27735348,
+          "t_offset": 27784668,
           "t_count": 1352
         },
         {
           "name": "planet_mercury (mercury_terracotta_craters_3)",
           "color": "#C41E3A",
-          "v_offset": 27751572,
+          "v_offset": 27800892,
           "v_count": 672,
-          "t_offset": 27759636,
+          "t_offset": 27808956,
           "t_count": 1340
         },
         {
           "name": "planet_mercury (mercury_terracotta_craters_2)",
           "color": "#C41E3A",
-          "v_offset": 27775716,
+          "v_offset": 27825036,
           "v_count": 607,
-          "t_offset": 27783000,
+          "t_offset": 27832320,
           "t_count": 1210
         },
         {
           "name": "planet_mercury (mercury_terracotta_craters_1)",
           "color": "#C41E3A",
-          "v_offset": 27797520,
+          "v_offset": 27846840,
           "v_count": 607,
-          "t_offset": 27804804,
+          "t_offset": 27854124,
           "t_count": 1210
         },
         {
           "name": "planet_mercury (mercury_alabaster_polar_crown)",
           "color": "#F5EFE6",
-          "v_offset": 27819324,
+          "v_offset": 27868644,
           "v_count": 24,
-          "t_offset": 27819612,
+          "t_offset": 27868932,
           "t_count": 44
         },
         {
           "name": "planet_venus (venus_gold_cloud_deck)",
           "color": "#D4AF37",
-          "v_offset": 27820140,
+          "v_offset": 27869460,
           "v_count": 3723,
-          "t_offset": 27864816,
+          "t_offset": 27914136,
           "t_count": 7446
         },
         {
           "name": "planet_venus (venus_alabaster_y_waves_3)",
           "color": "#F5EFE6",
-          "v_offset": 27954168,
+          "v_offset": 28003488,
           "v_count": 24,
-          "t_offset": 27954456,
+          "t_offset": 28003776,
           "t_count": 44
         },
         {
           "name": "planet_venus (venus_alabaster_y_waves_2)",
           "color": "#F5EFE6",
-          "v_offset": 27954984,
+          "v_offset": 28004304,
           "v_count": 348,
-          "t_offset": 27959160,
+          "t_offset": 28008480,
           "t_count": 696
         },
         {
           "name": "planet_venus (venus_alabaster_y_waves_1)",
           "color": "#F5EFE6",
-          "v_offset": 27967512,
+          "v_offset": 28016832,
           "v_count": 597,
-          "t_offset": 27974676,
+          "t_offset": 28023996,
           "t_count": 1198
         },
         {
           "name": "planet_venus (venus_umber_vortex_collars_2)",
           "color": "#4A2F1D",
-          "v_offset": 27989052,
+          "v_offset": 28038372,
           "v_count": 516,
-          "t_offset": 27995244,
+          "t_offset": 28044564,
           "t_count": 1032
         },
         {
           "name": "planet_venus (venus_umber_vortex_collars_1)",
           "color": "#4A2F1D",
-          "v_offset": 28007628,
+          "v_offset": 28056948,
           "v_count": 687,
-          "t_offset": 28015872,
+          "t_offset": 28065192,
           "t_count": 1374
         },
         {
           "name": "planet_venus (venus_crimson_superrotation)",
           "color": "#C41E3A",
-          "v_offset": 28032360,
+          "v_offset": 28081680,
           "v_count": 810,
-          "t_offset": 28042080,
+          "t_offset": 28091400,
           "t_count": 1620
         },
         {
           "name": "planet_mars (mars_terracotta_body)",
           "color": "#C41E3A",
-          "v_offset": 28061520,
+          "v_offset": 28110840,
           "v_count": 4183,
-          "t_offset": 28111716,
+          "t_offset": 28161036,
           "t_count": 8366
         },
         {
           "name": "planet_mars (mars_ochre_tharsis_hellas)",
           "color": "#D4AF37",
-          "v_offset": 28212108,
+          "v_offset": 28261428,
           "v_count": 1384,
-          "t_offset": 28228716,
+          "t_offset": 28278036,
           "t_count": 2780
         },
         {
           "name": "planet_mars (mars_basalt_canyon_olympus_2)",
           "color": "#4A2F1D",
-          "v_offset": 28262076,
+          "v_offset": 28311396,
           "v_count": 607,
-          "t_offset": 28269360,
+          "t_offset": 28318680,
           "t_count": 1210
         },
         {
           "name": "planet_mars (mars_basalt_canyon_olympus_1)",
           "color": "#4A2F1D",
-          "v_offset": 28283880,
+          "v_offset": 28333200,
           "v_count": 1422,
-          "t_offset": 28300944,
+          "t_offset": 28350264,
           "t_count": 2844
         },
         {
           "name": "planet_mars (mars_alabaster_polar_cap)",
           "color": "#F5EFE6",
-          "v_offset": 28335072,
+          "v_offset": 28384392,
           "v_count": 24,
-          "t_offset": 28335360,
+          "t_offset": 28384680,
           "t_count": 44
         },
         {
           "name": "planet_jupiter (jupiter_gold_zones)",
           "color": "#D4AF37",
-          "v_offset": 28335888,
+          "v_offset": 28385208,
           "v_count": 4533,
-          "t_offset": 28390284,
+          "t_offset": 28439604,
           "t_count": 9066
         },
         {
           "name": "planet_jupiter (jupiter_alabaster_tropical_zones_2)",
           "color": "#F5EFE6",
-          "v_offset": 28499076,
+          "v_offset": 28548396,
           "v_count": 504,
-          "t_offset": 28505124,
+          "t_offset": 28554444,
           "t_count": 1008
         },
         {
           "name": "planet_jupiter (jupiter_alabaster_tropical_zones_1)",
           "color": "#F5EFE6",
-          "v_offset": 28517220,
+          "v_offset": 28566540,
           "v_count": 1095,
-          "t_offset": 28530360,
+          "t_offset": 28579680,
           "t_count": 2190
         },
         {
           "name": "planet_jupiter (jupiter_umber_temperate_belts_3)",
           "color": "#4A2F1D",
-          "v_offset": 28556640,
+          "v_offset": 28605960,
           "v_count": 560,
-          "t_offset": 28563360,
+          "t_offset": 28612680,
           "t_count": 1120
         },
         {
           "name": "planet_jupiter (jupiter_umber_temperate_belts_2)",
           "color": "#4A2F1D",
-          "v_offset": 28576800,
+          "v_offset": 28626120,
           "v_count": 360,
-          "t_offset": 28581120,
+          "t_offset": 28630440,
           "t_count": 720
         },
         {
           "name": "planet_jupiter (jupiter_umber_temperate_belts_1)",
           "color": "#4A2F1D",
-          "v_offset": 28589760,
+          "v_offset": 28639080,
           "v_count": 510,
-          "t_offset": 28595880,
+          "t_offset": 28645200,
           "t_count": 1016
         },
         {
           "name": "planet_jupiter (jupiter_crimson_great_red_spot_2)",
           "color": "#C41E3A",
-          "v_offset": 28608072,
+          "v_offset": 28657392,
           "v_count": 16,
-          "t_offset": 28608264,
+          "t_offset": 28657584,
           "t_count": 28
         },
         {
           "name": "planet_jupiter (jupiter_crimson_great_red_spot_1)",
           "color": "#C41E3A",
-          "v_offset": 28608600,
+          "v_offset": 28657920,
           "v_count": 782,
-          "t_offset": 28617984,
+          "t_offset": 28667304,
           "t_count": 1564
         },
         {
           "name": "planet_saturn (saturn_gold_globe_and_ring_3)",
           "color": "#D4AF37",
-          "v_offset": 28636752,
+          "v_offset": 28686072,
           "v_count": 676,
-          "t_offset": 28644864,
+          "t_offset": 28694184,
           "t_count": 1352
         },
         {
           "name": "planet_saturn (saturn_gold_globe_and_ring_2)",
           "color": "#D4AF37",
-          "v_offset": 28661088,
+          "v_offset": 28710408,
           "v_count": 308,
-          "t_offset": 28664784,
+          "t_offset": 28714104,
           "t_count": 616
         },
         {
           "name": "planet_saturn (saturn_gold_globe_and_ring_1)",
           "color": "#D4AF37",
-          "v_offset": 28672176,
+          "v_offset": 28721496,
           "v_count": 2771,
-          "t_offset": 28705428,
+          "t_offset": 28754748,
           "t_count": 5538
         },
         {
           "name": "planet_saturn (saturn_alabaster_inner_ring_2)",
           "color": "#F5EFE6",
-          "v_offset": 28771884,
+          "v_offset": 28821204,
           "v_count": 468,
-          "t_offset": 28777500,
+          "t_offset": 28826820,
           "t_count": 936
         },
         {
           "name": "planet_saturn (saturn_alabaster_inner_ring_1)",
           "color": "#F5EFE6",
-          "v_offset": 28788732,
+          "v_offset": 28838052,
           "v_count": 308,
-          "t_offset": 28792428,
+          "t_offset": 28841748,
           "t_count": 616
         },
         {
           "name": "planet_saturn (saturn_umber_cassini_division)",
           "color": "#4A2F1D",
-          "v_offset": 28799820,
+          "v_offset": 28849140,
           "v_count": 308,
-          "t_offset": 28803516,
+          "t_offset": 28852836,
           "t_count": 616
         },
         {
           "name": "planet_saturn (saturn_crimson_polar_hexagon_2)",
           "color": "#C41E3A",
-          "v_offset": 28810908,
+          "v_offset": 28860228,
           "v_count": 12,
-          "t_offset": 28811052,
+          "t_offset": 28860372,
           "t_count": 20
         },
         {
           "name": "planet_saturn (saturn_crimson_polar_hexagon_1)",
           "color": "#C41E3A",
-          "v_offset": 28811292,
+          "v_offset": 28860612,
           "v_count": 468,
-          "t_offset": 28816908,
+          "t_offset": 28866228,
           "t_count": 936
         }
       ]
@@ -4133,121 +4133,121 @@
         {
           "name": "planet_earth (earth_cobalt_ocean_globe)",
           "color": "#1E5AA8",
-          "v_offset": 28828140,
+          "v_offset": 28877460,
           "v_count": 3046,
-          "t_offset": 28864692,
+          "t_offset": 28914012,
           "t_count": 6104
         },
         {
           "name": "planet_earth (earth_gold_continents)",
           "color": "#D4AF37",
-          "v_offset": 28937940,
+          "v_offset": 28987260,
           "v_count": 548,
-          "t_offset": 28944516,
+          "t_offset": 28993836,
           "t_count": 1092
         },
         {
           "name": "planet_earth (earth_white_polar_ice_clouds_3)",
           "color": "#F5EFE6",
-          "v_offset": 28957620,
+          "v_offset": 29006940,
           "v_count": 607,
-          "t_offset": 28964904,
+          "t_offset": 29014224,
           "t_count": 1210
         },
         {
           "name": "planet_earth (earth_white_polar_ice_clouds_2)",
           "color": "#F5EFE6",
-          "v_offset": 28979424,
+          "v_offset": 29028744,
           "v_count": 607,
-          "t_offset": 28986708,
+          "t_offset": 29036028,
           "t_count": 1210
         },
         {
           "name": "planet_earth (earth_white_polar_ice_clouds_1)",
           "color": "#F5EFE6",
-          "v_offset": 29001228,
+          "v_offset": 29050548,
           "v_count": 152,
-          "t_offset": 29003052,
+          "t_offset": 29052372,
           "t_count": 300
         },
         {
           "name": "planet_uranus (uranus_blue_ice_globe)",
           "color": "#1E5AA8",
-          "v_offset": 29006652,
+          "v_offset": 29055972,
           "v_count": 3142,
-          "t_offset": 29044356,
+          "t_offset": 29093676,
           "t_count": 6280
         },
         {
           "name": "planet_uranus (uranus_gold_epsilon_ring)",
           "color": "#D4AF37",
-          "v_offset": 29119716,
+          "v_offset": 29169036,
           "v_count": 554,
-          "t_offset": 29126364,
+          "t_offset": 29175684,
           "t_count": 1112
         },
         {
           "name": "planet_uranus (uranus_white_polar_hood_3)",
           "color": "#F5EFE6",
-          "v_offset": 29139708,
+          "v_offset": 29189028,
           "v_count": 28,
-          "t_offset": 29140044,
+          "t_offset": 29189364,
           "t_count": 52
         },
         {
           "name": "planet_uranus (uranus_white_polar_hood_2)",
           "color": "#F5EFE6",
-          "v_offset": 29140668,
+          "v_offset": 29189988,
           "v_count": 468,
-          "t_offset": 29146284,
+          "t_offset": 29195604,
           "t_count": 936
         },
         {
           "name": "planet_uranus (uranus_white_polar_hood_1)",
           "color": "#F5EFE6",
-          "v_offset": 29157516,
+          "v_offset": 29206836,
           "v_count": 981,
-          "t_offset": 29169288,
+          "t_offset": 29218608,
           "t_count": 1962
         },
         {
           "name": "planet_neptune (neptune_cobalt_ice_globe)",
           "color": "#1E5AA8",
-          "v_offset": 29192832,
+          "v_offset": 29242152,
           "v_count": 3494,
-          "t_offset": 29234760,
+          "t_offset": 29284080,
           "t_count": 6984
         },
         {
           "name": "planet_neptune (neptune_gold_dark_spot_ring)",
           "color": "#D4AF37",
-          "v_offset": 29318568,
+          "v_offset": 29367888,
           "v_count": 1165,
-          "t_offset": 29332548,
+          "t_offset": 29381868,
           "t_count": 2334
         },
         {
           "name": "planet_neptune (neptune_ivory_wind_cirrus_3)",
           "color": "#F5EFE6",
-          "v_offset": 29360556,
+          "v_offset": 29409876,
           "v_count": 28,
-          "t_offset": 29360892,
+          "t_offset": 29410212,
           "t_count": 52
         },
         {
           "name": "planet_neptune (neptune_ivory_wind_cirrus_2)",
           "color": "#F5EFE6",
-          "v_offset": 29361516,
+          "v_offset": 29410836,
           "v_count": 838,
-          "t_offset": 29371572,
+          "t_offset": 29420892,
           "t_count": 1676
         },
         {
           "name": "planet_neptune (neptune_ivory_wind_cirrus_1)",
           "color": "#F5EFE6",
-          "v_offset": 29391684,
+          "v_offset": 29441004,
           "v_count": 936,
-          "t_offset": 29402916,
+          "t_offset": 29452236,
           "t_count": 1872
         }
       ]

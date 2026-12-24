@@ -1292,12 +1292,16 @@ def build_trunk_mid() -> bd.Solid:
 
 
 def build_trunk_top() -> bd.Solid:
-    """Build Section 3 (trunk_top): local Z = 0..150 mm (global Z = 300..450 mm).
+    """Build Section 3 (trunk_top): local Z = 0..150 mm (global Z = 336..486 mm).
     Features:
       - Ø 41.0 mm auger bore + Ø 26.6 mm (-Y) vertical ball guide flute
-      - Sloped Ø 27.6 mm Upper Ball Discharge Chute (global Z = 436.2 -> 430.83 mm) into
-        curved swept-ball exit relief along `1710° -> 1650°` at `TOP_FEEDER_START_R = 47.0 mm`
-      - Flat unpinned horizontal `1710°` spout cradle shelf (Z_local = 99.0..109.35 mm with 45°
+      - Bulletproof Tangential (-X, -Y) Curved Upper Ball Discharge Ramp
+        ((0.0, -17.5, 136.3) -> (-4.2, -22.5, 135.6) -> (-4.8, -28.5, 135.0) -> (-3.8, -35.0, 134.4))
+        exiting at Z_ball_roll = 133.1 mm (+1.3 mm strictly above track_seg_14's 131.8 mm catch lip)
+        aligned with the auger's natural tangential push (-0.39, -0.10, +0.92), topped by a
+        support-free 45° chamfered gable headroom arch (Z_eave = 140.0 -> Z_peak = 148.8 mm,
+        10.0 mm flat bridge <= 12 mm, eliminating downward-sloping ceiling traps & overhang droop!)
+      - Flat unpinned horizontal `1710°` spout cradle shelf (Z_local = 99.0..108.35 mm with 45°
         support-free underside gusset) clearing the shortened gothic viewing window (Z <= 93 mm)
       - 150° Sparkleiot topper LED wire exit slot + Ø 59.40 x 4.0 mm `crown_collar` socket tenon
     """
@@ -1341,41 +1345,79 @@ def build_trunk_top() -> bd.Solid:
     ).locate(bd.Location((0.0, 0.0, -0.5)))
     flute_cutter = _make_vertical_ball_flute_cutter(
         z_min=-0.5,
-        height=136.0,
+        height=138.0,
     )
-    flute_roof = bd.Pos(0.0, -AUGER_BALL_ORBIT_R, 135.0) * bd.Cone(
-        bottom_radius=AUGER_FLUTE_R,
-        top_radius=1.5,
-        height=12.0,
-        align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-    )
+    body = body - bore - flute_cutter
 
-    # Sloped Upper Ball Discharge Chute along -Y + curved swept-ball exit relief along 1710° -> 1650°
-    p_chute_start = bd.Vector(0.0, -AUGER_BALL_ORBIT_R, 136.2)
-    p_chute_mouth = bd.Vector(0.0, -TOP_FEEDER_START_R, top_feeder_local_z + 5.83)
-    chute_vec = p_chute_mouth - p_chute_start
-    chute_plane = bd.Plane(origin=p_chute_start, z_dir=chute_vec.normalized())
-    upper_discharge_chute = (
-        (bd.Pos(p_chute_start.X, p_chute_start.Y, p_chute_start.Z) * bd.Sphere(radius=13.8))
-        + (
-            chute_plane
+    # Bulletproof Tangential (-X, -Y) Upper Ball Discharge Ramp (subtracted sequentially for clean B-Rep):
+    #   - Floor descends smoothly from Z_ball_roll = 135.0 mm at (0, -17.5) to 133.1 mm at (-3.8, -35.0)
+    #     (+1.3 mm strictly above track_seg_14's 131.8 mm catch lip -> zero slow-RPM or tolerance stall!)
+    #   - Curved toward -X matching auger's natural tangential push (-0.39, -0.10, +0.92) into seg_14's
+    #     clear window (X in [-6, 0] at Y = -34.0 mm) with 100% compatibility with existing auger_upper & seg_14.
+    tan_pts = [
+        (0.0, -AUGER_BALL_ORBIT_R, 136.3),
+        (-4.2, -22.5, 135.6),
+        (-4.8, -28.5, 135.0),
+        (-3.8, -35.0, 134.4),
+    ]
+    for i in range(len(tan_pts) - 1):
+        pa = bd.Vector(*tan_pts[i])
+        pb = bd.Vector(*tan_pts[i + 1])
+        seg_v = pb - pa
+        seg_pl = bd.Plane(origin=pa, z_dir=seg_v.normalized())
+        body = body - (bd.Pos(pa.X, pa.Y, pa.Z) * bd.Sphere(radius=13.8))
+        body = body - (
+            seg_pl
             * bd.Cylinder(
                 radius=13.8,
-                height=chute_vec.length,
+                height=seg_v.length,
                 align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
             )
         )
-        + (
-            bd.Pos(0.0, -26.0, 146.0)
-            * bd.Cone(
-                bottom_radius=13.5,
-                top_radius=1.5,
-                height=3.5,
-                align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-            )
+    body = body - (bd.Pos(*tan_pts[-1]) * bd.Sphere(radius=13.8))
+
+    # Support-free 45° chamfered gable headroom ceiling (Z_eave = 140.0 -> Z_peak = 148.8 mm):
+    #   - Horizontal 10.0 mm peak span (<= 12 mm audit limit), 1.2 mm (6 layers) below Z = 150.0 mm rim
+    #     + 4.0 mm crown_collar above -> eliminates both the downward-sloping ceiling pinch trap AND
+    #     droopy circular-hole top overhang strands!
+    z_eave = 140.0
+    z_peak = 148.8
+    arch_hw = 13.8
+    peak_hw = max(0.8, arch_hw - (z_peak - z_eave))  # 5.0 mm (10.0 mm flat top bridge)
+
+    def _arch_wire(cx: float, cy: float, z_bot: float) -> bd.Wire:
+        pts_xz = [
+            (cx - arch_hw, z_bot),
+            (cx + arch_hw, z_bot),
+            (cx + arch_hw, z_eave),
+            (cx + peak_hw, z_peak),
+            (cx - peak_hw, z_peak),
+            (cx - arch_hw, z_eave),
+            (cx - arch_hw, z_bot),
+        ]
+        return bd.Wire(
+            [
+                bd.Edge.make_line(
+                    (pts_xz[j][0], cy, pts_xz[j][1]),
+                    (pts_xz[j + 1][0], cy, pts_xz[j + 1][1]),
+                )
+                for j in range(len(pts_xz) - 1)
+            ]
         )
+
+    exit_arch_loft = bd.Solid.make_loft(
+        [
+            _arch_wire(0.0, -AUGER_BALL_ORBIT_R, 136.3),
+            _arch_wire(-4.2, -22.5, 135.6),
+            _arch_wire(-4.8, -28.5, 135.0),
+            _arch_wire(-3.8, -38.0, 134.0),
+        ],
+        ruled=True,
     )
-    swept_thetas = [1710.0 - 10.0 * idx for idx in range(7)]  # 1710° -> 1650°
+    body = body - exit_arch_loft
+
+    # Curved swept-ball outer exit relief along track_seg_14 (1710° -> 1650°) for zero outer-wall interference
+    swept_thetas = [1710.0 - 10.0 * idx for idx in range(7)]
     swept_pts = [
         closed_loop_track_point(th) + bd.Vector(0.0, 0.0, 5.83 - TRUNK_TOP_Z_BASE)
         for th in swept_thetas
@@ -1384,22 +1426,16 @@ def build_trunk_top() -> bd.Solid:
         pa, pb = swept_pts[i], swept_pts[i + 1]
         seg_v = pb - pa
         seg_pl = bd.Plane(origin=pa, z_dir=seg_v.normalized())
-        upper_discharge_chute = (
-            upper_discharge_chute
-            + (bd.Pos(pa.X, pa.Y, pa.Z) * bd.Sphere(radius=13.8))
-            + (
-                seg_pl
-                * bd.Cylinder(
-                    radius=13.8,
-                    height=seg_v.length,
-                    align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
-                )
+        body = body - (bd.Pos(pa.X, pa.Y, pa.Z) * bd.Sphere(radius=13.8))
+        body = body - (
+            seg_pl
+            * bd.Cylinder(
+                radius=13.8,
+                height=seg_v.length,
+                align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
             )
         )
-    upper_discharge_chute = upper_discharge_chute + (
-        bd.Pos(swept_pts[-1].X, swept_pts[-1].Y, swept_pts[-1].Z) * bd.Sphere(radius=13.8)
-    )
-    body = body - bore - flute_cutter - flute_roof - upper_discharge_chute
+    body = body - (bd.Pos(swept_pts[-1].X, swept_pts[-1].Y, swept_pts[-1].Z) * bd.Sphere(radius=13.8))
 
     # 150° vertical 10.6 x 8.5 mm wire conduit
     body = _cut_rear_wire_conduit(body, TRUNK_SECTION_HEIGHT)

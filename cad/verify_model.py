@@ -347,19 +347,23 @@ def run_all_verifications() -> None:
     ring_global = bd.Pos(0.0, 0.0, TRUNK_TOTAL_HEIGHT + 0.05) * sparkleiot_ring_local
     phi_in = math.radians(RETURN_CHUTE_APPROACH_PHI_DEG)
     tan_in = math.tan(math.radians(RETURN_CHUTE_CHUTE_SLOPE_DEG))
-    for u_dis in (0.0, 0.25, 0.50, 0.75, 1.0):
-        pt_start = bd.Vector(0.0, -AUGER_BALL_ORBIT_R, 436.2 + BASE_VAULT_RISER_Z)
-        pt_end = bd.Vector(0.0, -TOP_FEEDER_START_R, 430.83 + BASE_VAULT_RISER_Z)
-        pt_m = pt_start * (1.0 - u_dis) + pt_end * u_dis
+    top_dis_waypoints = (
+        bd.Vector(0.0, -AUGER_BALL_ORBIT_R, TRUNK_TOP_Z_BASE + 135.5),
+        bd.Vector(-4.2, -22.5, TRUNK_TOP_Z_BASE + 134.8),
+        bd.Vector(-4.8, -28.5, TRUNK_TOP_Z_BASE + 134.2),
+        bd.Vector(-3.8, -35.0, TRUNK_TOP_Z_BASE + 133.5),
+        bd.Vector(-4.0, -TOP_FEEDER_START_R, TRUNK_TOP_Z_BASE + 131.2),
+    )
+    for idx_dis, (u_dis, pt_m) in enumerate(zip((0.0, 0.25, 0.50, 0.75, 1.0), top_dis_waypoints)):
         m_dis_probe = bd.Pos(pt_m.X, pt_m.Y, pt_m.Z) * bd.Sphere(radius=BALL_DIAMETER / 2.0)
         assert _inter_vol(ring_global, m_dis_probe) == 0.0, (
-            f"Upper marble discharge at u={u_dis} (Z={pt_m.Z:.2f} mm) collided with Sparkleiot LED Ring!"
+            f"Upper marble discharge at idx={idx_dis} (Z={pt_m.Z:.2f} mm) collided with Sparkleiot LED Ring!"
         )
         assert _inter_vol(tt_placed, m_dis_probe) == 0.0, (
-            f"Upper marble discharge at u={u_dis} (Z={pt_m.Z:.2f} mm) collided with trunk_top!"
+            f"Upper marble discharge at idx={idx_dis} (Z={pt_m.Z:.2f} mm) collided with trunk_top!"
         )
         assert _inter_vol(seg14_asm, m_dis_probe) == 0.0, (
-            f"Upper marble discharge at u={u_dis} (Z={pt_m.Z:.2f} mm) collided with track_seg_14_top_entry!"
+            f"Upper marble discharge at idx={idx_dis} (Z={pt_m.Z:.2f} mm) collided with track_seg_14_top_entry!"
         )
 
         s_in = RETURN_CHUTE_TRUNK_MOUTH_S * (1.0 - u_dis)
