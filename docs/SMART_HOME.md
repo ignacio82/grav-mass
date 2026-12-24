@@ -88,4 +88,4 @@ Once flashed, unplug the USB-C cable and run the tree from the single rear `12V 
   - **Single Short Click:** Cycles through the 7 signature scenes without needing a phone.
   - **Double Click:** Toggles the **Auger Motor** ON/OFF (so you can run the tree as a silent illuminated nightlight or start the marble cascade).
   - **Long Press (`>= 1.2 s`):** Turns the entire tree OFF.
-- **⚙️ `fan.auger_lift_motor` & `button.unjam_auger_reverse_1_5s_resume`:** Variable `0–100%` PWM speed slider, hardware stall/fault auto-cutoff (`GPIO22`), and 1-tap `1.5 s` reverse anti-jam.
+- **⚙️ `fan.auger_lift_motor`, `switch.invert_auger_motor_rotation` & `button.unjam_auger_reverse_1_5s_resume`:** Variable `0–100%` PWM speed slider, persistent **`Invert Auger Motor Rotation`** config switch (saved in flash across reboots so reversed `OUT1`/`OUT2` wiring never needs physical rewiring—automatically applies to manual fan controls, all scenes, physical button double-click, and the unjam button), hardware stall/fault auto-cutoff (`GPIO22`), and 1-tap `1.5 s` reverse anti-jam.

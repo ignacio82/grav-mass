@@ -9,8 +9,8 @@
 #   - Branch 3     : 12V 150 RPM N20 Gear Motor (B0BFRPMSW6) on A092 M1/M2 (TI DRV8876: IN1=GPIO19, IN2=GPIO23, nFAULT=GPIO22)
 #   - Track LEDs   : BTF-LIGHTING DC5V WS2812B Pebble/Seed Pixel Flexible Wire (B0CCS11V7H, 50 LEDs) on Grove GPIO26 (Yellow)
 #   - Topper LED   : Sparkleiot 16-Bit WS2812 RGB LED Ring (B09YTMNGTD, Ø45mm, 16 LEDs) on Grove GPIO32 (White)
-#   - Physical Btn : Built-in Atom Button (GPIO39) accessible through Battery_Cover / Base_Bottom_Cover Ø5mm port
-#   - Status LED   : Built-in Atom SK6812 RGB LED (GPIO27) visible through center port
+#   - Physical Btn : Built-in Atom Button (GPIO39) accessible via front -Y pedestal button window
+#   - Status LED   : Built-in Atom SK6812 RGB LED (GPIO27) visible through front -Y pedestal button window
 #   - Optional I2C : M5Stack Unit INA226-10A (SKU: U190, I2C 0x41 on Header GPIO21=SDA / GPIO25=SCL) for hardware current telemetry
 #
 # ELECTRICAL & SOFTWARE PROTECTION ARCHITECTURE (See POWER_ARCHITECTURE.md):
@@ -94,9 +94,19 @@ globals:
     type: float
     restore_value: no
     initial_value: "36.0"
+  - id: g_auger_last_a
+    type: float
+    restore_value: no
+    initial_value: "0.0"
+  - id: g_auger_last_b
+    type: float
+    restore_value: no
+    initial_value: "0.0"
 
 # ------------------------------------------------------------------------------
-# 1. DRV8876 H-Bridge PWM Outputs (Auger Lift Motor LA002 on M1 / M2 Terminals)
+# 1. DRV8876 H-Bridge PWM Outputs (Auger Lift Motor on OUT1/OUT2 / M1/M2 Terminals)
+#    Routed through polarity-aware virtual outputs so `switch.invert_auger_rotation`
+#    (saved in flash across reboots) flips rotation without physical rewiring!
 # ------------------------------------------------------------------------------
 output:
   - platform: ledc
@@ -108,13 +118,92 @@ output:
     pin: GPIO23
     frequency: 19531Hz
 
+  - platform: template
+    id: auger_pin_a_virtual
+    type: float
+    write_action:
+      - lambda: 'id(g_auger_last_a) = state;'
+      - if:
+          condition:
+            switch.is_on: invert_auger_rotation
+          then:
+            - output.set_level:
+                id: auger_in2_pwm
+                level: !lambda 'return state;'
+          else:
+            - output.set_level:
+                id: auger_in1_pwm
+                level: !lambda 'return state;'
+
+  - platform: template
+    id: auger_pin_b_virtual
+    type: float
+    write_action:
+      - lambda: 'id(g_auger_last_b) = state;'
+      - if:
+          condition:
+            switch.is_on: invert_auger_rotation
+          then:
+            - output.set_level:
+                id: auger_in1_pwm
+                level: !lambda 'return state;'
+          else:
+            - output.set_level:
+                id: auger_in2_pwm
+                level: !lambda 'return state;'
+
+switch:
+  - platform: template
+    id: invert_auger_rotation
+    name: "Invert Auger Motor Rotation"
+    icon: "mdi:swap-horizontal-circle-outline"
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - if:
+          condition:
+            fan.is_on: auger_motor
+          then:
+            - output.set_level:
+                id: auger_in1_pwm
+                level: 0.0
+            - output.set_level:
+                id: auger_in2_pwm
+                level: 0.0
+            - delay: 150ms
+      - output.set_level:
+          id: auger_in1_pwm
+          level: !lambda 'return id(g_auger_last_b);'
+      - output.set_level:
+          id: auger_in2_pwm
+          level: !lambda 'return id(g_auger_last_a);'
+    on_turn_off:
+      - if:
+          condition:
+            fan.is_on: auger_motor
+          then:
+            - output.set_level:
+                id: auger_in1_pwm
+                level: 0.0
+            - output.set_level:
+                id: auger_in2_pwm
+                level: 0.0
+            - delay: 150ms
+      - output.set_level:
+          id: auger_in1_pwm
+          level: !lambda 'return id(g_auger_last_a);'
+      - output.set_level:
+          id: auger_in2_pwm
+          level: !lambda 'return id(g_auger_last_b);'
+
 fan:
   - platform: hbridge
     id: auger_motor
     name: "Auger Lift Motor"
     icon: "mdi:screw-machine-flat-top"
-    pin_a: auger_in1_pwm
-    pin_b: auger_in2_pwm
+    pin_a: auger_pin_a_virtual
+    pin_b: auger_pin_b_virtual
     decay_mode: SLOW
     restore_mode: ALWAYS_OFF
 
