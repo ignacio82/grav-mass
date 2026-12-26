@@ -1233,6 +1233,165 @@ def build_bottom_electronics_lid() -> bd.Solid:
     return assign_toolhead(tray.solid(), "Bottom_Electronics_Lid", 1)
 
 
+# Exact trunk-frame coordinates (tx = bx - 39.0, ty = -5.0 - by) of the 4x M2.5 mounting holes
+# on the 78.0 x 48.0 mm Grav-Mass Tree Solderless Control Board v2.0 (ESP32-S3-WROOM-1-N8).
+PCB_V2_STANDOFF_COORDS: tuple[tuple[float, float], ...] = (
+    (-13.5, -13.5),  # H1 (board 25.5,  8.5)
+    (35.5, -9.5),    # H2 (board 74.5,  4.5)
+    (-34.5, -48.8),  # H3 (board  4.5, 43.8)
+    (35.6, -48.8),   # H4 (board 74.6, 43.8)
+)
+PCB_V2_STANDOFF_HEIGHT: float = 6.00
+
+
+def build_bottom_electronics_lid_pcb() -> bd.Solid:
+    """Build the optional `Bottom_Electronics_Lid_PCB` tray (Toolhead 1 - Dark Wood Brown #4A2F1D)
+    for mounting the custom 78.0 x 48.0 mm Grav-Mass Tree Solderless Control Board v2.0 (ESP32-S3):
+      - Identical `Ø 134.6 x 2.80 mm` flush circular lid + 4x diagonal M2.5 tabs + motor/wand holes
+        as `Bottom_Electronics_Lid` (drop-in fit inside unmodified `trunk_base`!).
+      - 4x integral `Ø 5.40 x 6.00 mm` M2.5 self-tapping PCB standoffs (`Ø 2.25 mm` pilot bore)
+        matching `PCB_V2_STANDOFF_COORDS` (`Z_pcb_bottom = 8.80 mm`, clears through-hole solder tails
+        and fits inside the PCB's `Ø 5.9 mm` mounting-hole keepouts).
+      - Integral support-free front-window 12 mm panel-mount pushbutton baffle (`X = -22.5..-1.5 mm`,
+        `Y = -61.8..-58.8 mm`, `Z = 2.80..25.0 mm`) with a teardrop `Ø 12.4 mm` switch bore centered
+        at `(X = -12.0, Z = 15.0 mm)` aligned straight through `trunk_base`'s front `-Y` window
+        (2 bare switch leads push directly into `J6` `BTN/GND` with zero soldering).
+    """
+    t_tray = BOTTOM_TRAY_THICK
+    tray = bd.Cylinder(
+        radius=BOTTOM_TRAY_OUTER_DIA / 2.0,
+        height=t_tray,
+        align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+    )
+
+    # 4x diagonal mounting tabs at R = 71.0 mm (45°, 135°, 225°, 315°)
+    for tx, ty in BOTTOM_TRAY_TAB_COORDS:
+        tdeg = math.degrees(math.atan2(ty, tx))
+        tab_tip = bd.Pos(tx, ty, 0.0) * bd.Cylinder(
+            radius=5.0,
+            height=t_tray,
+            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+        )
+        tab_neck = bd.Location((0.0, 0.0, 0.0), (0.0, 0.0, tdeg)) * (
+            bd.Pos(68.0, 0.0, 0.0)
+            * bd.Box(6.5, 10.0, t_tray, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+        )
+        tray = tray + tab_tip + tab_neck
+
+    # 4x integral M2.5 PCB standoffs with 45° base fillets (Z = 2.80..8.80 mm)
+    st_h = PCB_V2_STANDOFF_HEIGHT
+    for sx, sy in PCB_V2_STANDOFF_COORDS:
+        boss = bd.Pos(sx, sy, t_tray) * bd.Cylinder(
+            radius=2.70,
+            height=st_h,
+            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+        )
+        base_fillet = bd.Pos(sx, sy, t_tray) * bd.Cone(
+            bottom_radius=3.50,
+            top_radius=2.70,
+            height=0.80,
+            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+        )
+        tray = tray + boss + base_fillet
+
+    # Integral support-free front-window 12 mm pushbutton mounting baffle (X = -12.0, Z = 15.0)
+    btn_cx = -12.0
+    baffle = bd.Pos(btn_cx, -60.3, t_tray) * bd.Box(
+        21.0,
+        3.0,
+        25.0 - t_tray,  # Z = 2.80..25.0 mm (strictly below trunk_base cornice ceiling)
+        align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+    )
+    # Pair of 45° rear stiffening ribs (Y = -58.8..-55.8, leaving 2.8 mm gap to PCB front edge at Y = -53.0)
+    def _rib_wire(x_pos: float) -> bd.Wire:
+        pts_yz = [(-58.8, t_tray), (-55.8, t_tray), (-58.8, t_tray + 8.0), (-58.8, t_tray)]
+        return bd.Wire(
+            [
+                bd.Edge.make_line((x_pos, pts_yz[i][0], pts_yz[i][1]), (x_pos, pts_yz[i + 1][0], pts_yz[i + 1][1]))
+                for i in range(3)
+            ]
+        )
+
+    rib_l = bd.Solid.make_loft([_rib_wire(btn_cx - 10.5), _rib_wire(btn_cx - 8.3)], ruled=True)
+    rib_r = bd.Solid.make_loft([_rib_wire(btn_cx + 8.3), _rib_wire(btn_cx + 10.5)], ruled=True)
+    tray = tray + baffle + rib_l + rib_r
+
+    # Support-free teardrop Ø 12.4 mm panel-mount pushbutton bore at (X = -12.0, Z = 15.0)
+    r_btn = 6.20
+    btn_z = 15.0
+    btn_cyl = bd.Location((btn_cx, -63.0, btn_z), (-90.0, 0.0, 0.0)) * bd.Cylinder(
+        radius=r_btn,
+        height=7.0,
+        align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+    )
+    # 45° support-free crown prism above upper half of Ø 12.4 mm hole (clipped to 2.0 mm flat top at Z = 22.76)
+    dx_tan = r_btn * math.sqrt(0.5)  # 4.384 mm
+    z_tan = btn_z + dx_tan           # 19.384 mm
+    z_top_crown = z_tan + (dx_tan - 1.0)  # 22.768 mm
+    def _crown_wire(y_pos: float) -> bd.Wire:
+        pts_xz = [
+            (btn_cx - dx_tan, z_tan),
+            (btn_cx + dx_tan, z_tan),
+            (btn_cx + 1.0, z_top_crown),
+            (btn_cx - 1.0, z_top_crown),
+            (btn_cx - dx_tan, z_tan),
+        ]
+        return bd.Wire(
+            [
+                bd.Edge.make_line((pts_xz[i][0], y_pos, pts_xz[i][1]), (pts_xz[i + 1][0], y_pos, pts_xz[i + 1][1]))
+                for i in range(4)
+            ]
+        )
+
+    btn_crown = bd.Solid.make_loft([_crown_wire(-63.0), _crown_wire(-56.0)], ruled=True)
+    tray = tray - btn_cyl - btn_crown
+
+    # Self-tapping M2.5 pilot bores inside the 4 PCB standoffs (Z = 3.30..9.00 mm)
+    for sx, sy in PCB_V2_STANDOFF_COORDS:
+        pilot = bd.Pos(sx, sy, t_tray + 0.50) * bd.Cylinder(
+            radius=AA050_M25_TAP_DIA / 2.0,
+            height=st_h + 0.20,
+            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+        )
+        tray = tray - pilot
+
+    # Concentric holes for motor_shroud_tower (0,0) and wand_pillar (+45.03,+26.00)
+    wand_x = 52.0 * math.cos(math.radians(30.0))
+    wand_y = 52.0 * math.sin(math.radians(30.0))
+    center_hole = bd.Pos(0.0, 0.0, -0.2) * bd.Cylinder(
+        radius=MOTOR_SHROUD_OD / 2.0 + 0.30,  # Ø 28.6 mm
+        height=t_tray + 0.4,
+        align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+    )
+    wand_hole = bd.Pos(wand_x, wand_y, -0.2) * bd.Cylinder(
+        radius=9.80,  # Ø 19.6 mm
+        height=t_tray + 0.4,
+        align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+    )
+    tray = tray - center_hole - wand_hole
+
+    # 4x Counterbored M2.5 mounting holes in the 4 outer diagonal tabs
+    for tx, ty in BOTTOM_TRAY_TAB_COORDS:
+        thru = bd.Pos(tx, ty, -0.2) * bd.Cylinder(
+            radius=AA050_M25_THROUGH_DIA / 2.0,
+            height=t_tray + 0.4,
+            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+        )
+        cbore = bd.Pos(tx, ty, -0.2) * bd.Cylinder(
+            radius=AA050_M25_CBORE_DIA / 2.0,
+            height=1.5,
+            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+        )
+        tray = tray - thru - cbore
+
+    # Debossed "S3" & "12" orientation glyphs on top deck (clear of PCB footprint!)
+    glyph_s3 = bd.Pos(0.0, 42.0, t_tray) * make_engraved_label_solid("S3", char_h=5.0, depth=0.65)
+    glyph_12 = bd.Pos(-48.0, 8.0, t_tray) * make_engraved_label_solid("12", char_h=4.4, depth=0.65)
+    tray = tray - glyph_s3 - glyph_12
+
+    return assign_toolhead(tray.solid(), "Bottom_Electronics_Lid_PCB", 1)
+
+
 def build_trunk_mid() -> bd.Solid:
     """Build Section 2 (trunk_mid): local Z = 0..150 mm + 15 mm tenon (global Z = 150..300 mm)."""
     body = _make_bark_textured_trunk_column(

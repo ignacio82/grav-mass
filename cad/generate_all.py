@@ -33,7 +33,7 @@ from common_params import MAX_BUILD_X, MAX_BUILD_Y, MAX_BUILD_Z
 from export_3mf_plates import export_all_3mf_plates, verify_3mf_exports
 from topper_planets import build_all_topper_planet_parts
 from track import build_all_track_parts
-from trunk import build_all_trunk_parts
+from trunk import build_all_trunk_parts, build_bottom_electronics_lid_pcb
 
 
 def is_manifold_solid(part: bd.Shape) -> bool:
@@ -178,6 +178,19 @@ def generate_and_export_all(output_dir: Path | None = None) -> list[dict[str, ob
         output_dir, prebuilt_parts=all_parts
     )
     verify_3mf_exports(individual_paths, master_path, built_plates)
+
+    # 6. Export optional companion Bottom_Electronics_Lid_PCB (for custom 78x48 mm ESP32-S3 PCB v2.0)
+    pcb_lid = build_bottom_electronics_lid_pcb()
+    if not is_manifold_solid(pcb_lid):
+        raise RuntimeError("Optional part 'Bottom_Electronics_Lid_PCB' is not a valid closed manifold solid.")
+    pcb_lid_step = output_dir / "Bottom_Electronics_Lid_PCB.step"
+    pcb_lid_stl = output_dir / "Bottom_Electronics_Lid_PCB.stl"
+    bd.export_step(pcb_lid, str(pcb_lid_step))
+    bd.export_stl(pcb_lid, str(pcb_lid_stl), tolerance=0.01)
+    print(
+        f"Optional Companion Export: Bottom_Electronics_Lid_PCB "
+        f"(vol={pcb_lid.volume / 1000.0:.2f} cm³, MANIFOLD OK) -> {pcb_lid_stl.name} / {pcb_lid_step.name}"
+    )
 
     return summary_rows
 

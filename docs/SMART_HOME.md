@@ -89,3 +89,35 @@ Once flashed, unplug the USB-C cable and run the tree from the single rear `12V 
   - **Double Click:** Toggles the **Auger Motor** ON/OFF (so you can run the tree as a silent illuminated nightlight or start the marble cascade).
   - **Long Press (`>= 1.2 s`):** Turns the entire tree OFF.
 - **⚙️ `fan.auger_lift_motor`, `switch.invert_auger_motor_rotation` & `button.unjam_auger_reverse_1_5s_resume`:** Variable `0–100%` PWM speed slider, persistent **`Invert Auger Motor Rotation`** config switch (saved in flash across reboots so reversed `OUT1`/`OUT2` wiring never needs physical rewiring—automatically applies to manual fan controls, all scenes, physical button double-click, and the unjam button), hardware stall/fault auto-cutoff (`GPIO22`), and 1-tap `1.5 s` reverse anti-jam.
+
+---
+
+## 4. Optional Upgrade: Custom All-in-One Solderless Control Board (`v2.0`, `ESP32-S3-WROOM-1-N8`)
+
+Instead of wiring separate off-the-shelf modules inside the root vault (`M5Stack A092 + C008 + A096 + U190`, `UCTRONICS` `5V` buck, `1000 µF` bulk cap, WAGO `221` lever nuts, and 3 inline blade fuse holders), you can drop in the custom 4-layer JLCPCB-assembled **Grav-Mass Tree Solderless Control Board v2.0** (`78.0 × 48.0 mm`, motor-notched).
+
+- **Same External Hardware, Zero Soldering:** Uses the exact same external `12V 5A` power adapter (`B01D8FLSV8`), rear `DC-099` barrel jack (`B07C7VSRBG`), `12V 150 RPM N20` auger motor (`B0BFRPMSW6`), and `WS2812B` track/topper LEDs. All field wires terminate into 5 tool-free `DB142R-5.08` push-in spring terminals (`J1–J4`, `J6`).
+- **Onboard Upgrades Over the Modular Build:**
+  - **MCU & Native USB-C:** `ESP32-S3-WROOM-1-N8` (`8 MB` flash, on-board PCB antenna) with native `USB-C` (`J5`, `USBLC6` ESD protection, Schottky OR-ing so bench flashing works with `12V` unplugged).
+  - **Power & Surge Protection:** `5 A` fast SMD input fuse (`F0`), dual parallel `AO3401A` reverse-polarity protection (`8 A / 23.5 mΩ`), `SMBJ15A` TVS clamp, `24 V`-rated resettable PPTC fuses (`F1` `2 A` motor, `F2` `3 A` buck), TI **`LMR51450SDRRR`** (`4–36 V → 4.985 V` `5 A` synchronous buck), and unified `470 µF / 25 V` low-ESR solid polymer bulk capacitors.
+  - **Motor, Buffered LEDs & Built-In Telemetry:** TI `DRV8876PWPR` H-bridge (`1.5 A` trip), TI `SN74AHCT125DR` true `5.0 V` WS2812B data level shifter (`330 Ω` damping), built-in TI `INA226` (`I2C 0x41`, `5 mΩ 3 W` shunt) for live 5 V rail current/voltage/power sensing, onboard `WS2812B-2020` status LED (`LED3`), and `SW1` (`USER`) + `J6` push-in port for a `Ø 12 mm` panel-mount front button.
+- **Drop-In Mechanical Mounting (`trunk_base` Unchanged):** Print **[`output/Bottom_Electronics_Lid_PCB.stl`](../output/Bottom_Electronics_Lid_PCB.stl)** (also available as [`Bottom_Electronics_Lid_PCB.step`](../output/Bottom_Electronics_Lid_PCB.step)) instead of the standard `Bottom_Electronics_Lid.stl`. It fits the unmodified `trunk_base` rabbet and includes 4× integral `M2.5` PCB standoffs (`Z = 8.80 mm`) plus a support-free teardrop `Ø 12.4 mm` front-window pushbutton baffle whose two bare switch leads push directly into `J6`.
+
+| ESP32-S3 Pin | Signal | Board Function |
+| :---: | :--- | :--- |
+| `GPIO4` | `VIN_ADC` | `12V` bus voltage monitor (`1:10` divider, `18 kΩ / 2 kΩ`) |
+| `GPIO5` | `USER_BTN` | Onboard `SW1` + external front-panel button (`J6`, active-LOW) |
+| `GPIO6` | `STATUS_LED_DIN` | Onboard `WS2812B-2020-V6` RGB status LED (`LED3`) |
+| `GPIO9` | `LED_TRK_3V3` | Track `50× WS2812B` strip (`J3`, via `SN74AHCT125` `5V` buffer) |
+| `GPIO10` | `LED_TOP_3V3` | Topper `16× WS2812B` ring (`J4`, via `SN74AHCT125` `5V` buffer) |
+| `GPIO11` / `GPIO12` | `I2C_SDA` / `I2C_SCL` | Built-in TI `INA226` (`0x41`, `5 mΩ` shunt `R8`) |
+| `GPIO13` / `GPIO14` | `DRV_IN1` / `DRV_IN2` | TI `DRV8876` H-bridge PWM motor drive (`J2`) |
+| `GPIO19` / `GPIO20` | `USB_DN` / `USB_DP` | Native `USB-C` flashing & serial debug (`J5`) |
+| `GPIO21` | `DRV_nFAULT` | TI `DRV8876` active-LOW stall/overcurrent fault |
+| `GPIO0` / `EN` | `ESP_IO0` / `ESP_EN` | `SW2` (`BOOT`) and `SW3` (`RST`) |
+
+Flash the dedicated ESP32-S3 firmware configuration ([`esphome/grav-mass-tree-pcb-s3.yaml`](../esphome/grav-mass-tree-pcb-s3.yaml)) over `J5` USB-C:
+```bash
+esphome run esphome/grav-mass-tree-pcb-s3.yaml
+```
+

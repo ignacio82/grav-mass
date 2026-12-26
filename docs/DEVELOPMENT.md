@@ -15,9 +15,9 @@ Then open `http://localhost:8420` in your browser.
 ## Regenerating All CAD Files & Running B-Rep + 3D Physics Certification
 To rebuild all `.step`, `.stl`, `.3mf` plates, and webapp 3D assets from Python [`build123d`](https://github.com/gumyr/build123d) source and run both the automated B-Rep metrology suite ([`cad/verify_model.py`](../cad/verify_model.py)) and the **1000 Hz 3D Rigid-Body & Triangle-Mesh Contact Physics Certification Suite** ([`cad/verify_physics.py`](../cad/verify_physics.py)):
 ```bash
-uv run --with build123d python3 -u cad/generate_all.py && \
-uv run --with build123d --with trimesh --with scipy --with rtree python3 -u cad/verify_model.py && \
-uv run --with build123d --with trimesh --with scipy --with rtree python3 -u cad/verify_physics.py && \
+uv run --with "build123d==0.14.0" python3 -u cad/generate_all.py && \
+uv run --with "build123d==0.14.0" --with trimesh --with scipy --with rtree python3 -u cad/verify_model.py && \
+uv run --with "build123d==0.14.0" --with trimesh --with scipy --with rtree python3 -u cad/verify_physics.py && \
 uv run --with numpy python3 -u cad/export_webapp_assets.py
 ```
 

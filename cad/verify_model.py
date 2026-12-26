@@ -124,7 +124,12 @@ from track import (
     build_track_segment,
     get_track_segment_specs,
 )
-from trunk import build_all_trunk_parts
+from trunk import (
+    PCB_V2_STANDOFF_COORDS,
+    PCB_V2_STANDOFF_HEIGHT,
+    build_all_trunk_parts,
+    build_bottom_electronics_lid_pcb,
+)
 
 
 def _inter_vol(a: bd.Shape, b: bd.Shape) -> float:
@@ -566,6 +571,48 @@ def run_all_verifications() -> None:
     )
     assert _inter_vol(bottom_lid, a092_backstop_probe) > 20.0, (
         "Bottom_Electronics_Lid Y = -44.1 mm rail failed to backstop front A092+C008 button presses!"
+    )
+
+    # (d) Optional Companion Bottom_Electronics_Lid_PCB (for 78x48 mm ESP32-S3 Control Board v2.0)
+    bottom_lid_pcb = build_bottom_electronics_lid_pcb()
+    assert bottom_lid_pcb.is_valid and bottom_lid_pcb.is_manifold and len(bottom_lid_pcb.solids()) == 1, (
+        "Bottom_Electronics_Lid_PCB failed B-Rep manifold validity check!"
+    )
+    assert abs(bottom_lid_pcb.bounding_box().min.Z) <= 0.05, "Bottom_Electronics_Lid_PCB does not sit flat at Z=0!"
+    assert _inter_vol(trunk_base, bottom_lid_pcb) == 0.0, (
+        "Bottom_Electronics_Lid_PCB collided with trunk_base root vault / front button bay!"
+    )
+    assert _inter_vol(trunk_base, bottom_lid_pcb.moved(bd.Location((1.0, 0.0, 0.0)))) > 1.0, (
+        "Bottom_Electronics_Lid_PCB failed radial rabbet lock test inside trunk_base!"
+    )
+    # Verify 4x M2.5 PCB standoffs engage M2.5 x 6 mm screws and support 78x48 mm motor-notched PCB envelope
+    pcb_screw_engage = 0.0
+    for sx, sy in PCB_V2_STANDOFF_COORDS:
+        pcb_m25 = bd.Pos(sx, sy, BOTTOM_TRAY_THICK + 1.0) * bd.Cylinder(
+            radius=2.55 / 2.0,
+            height=PCB_V2_STANDOFF_HEIGHT,
+            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+        )
+        pcb_screw_engage += _inter_vol(bottom_lid_pcb, pcb_m25)
+    assert pcb_screw_engage > 4.0, "Bottom_Electronics_Lid_PCB 4x M2.5 standoffs failed screw engagement check!"
+    pcb_z_base = BOTTOM_TRAY_THICK + PCB_V2_STANDOFF_HEIGHT + 0.05  # Z = 8.85 mm (top of standoffs)
+    pcb_env = (
+        bd.Pos(0.0, -29.0, pcb_z_base)
+        * bd.Box(78.0, 48.0, 16.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+        - bd.Pos(0.0, 0.0, pcb_z_base - 0.5)
+        * bd.Cylinder(radius=15.5, height=18.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    )
+    assert _inter_vol(trunk_base, pcb_env) == 0.0 and _inter_vol(bottom_lid_pcb, pcb_env) == 0.0, (
+        "78x48 mm ESP32-S3 PCB v2.0 envelope (Z=8.85..24.85 mm) collided with trunk_base or Bottom_Electronics_Lid_PCB!"
+    )
+    # Verify Ø 12.0 mm panel-mount front momentary pushbutton clears both trunk_base front window and PCB lid baffle
+    front_12mm_btn_gauge = bd.Location((-12.0, -76.0, 15.0), (-90.0, 0.0, 0.0)) * bd.Cylinder(
+        radius=6.00,
+        height=20.0,  # Y = -76.0..-56.0 mm (passes straight through front window + baffle!)
+        align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN),
+    )
+    assert _inter_vol(trunk_base, front_12mm_btn_gauge) == 0.0 and _inter_vol(bottom_lid_pcb, front_12mm_btn_gauge) == 0.0, (
+        "Ø 12.0 mm front momentary pushbutton barrel collided with trunk_base or Bottom_Electronics_Lid_PCB baffle!"
     )
 
     motor_shroud_cyl = bd.Cylinder(

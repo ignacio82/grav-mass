@@ -555,6 +555,7 @@ def make_engraved_label_solid(
         "A": ("TOP", "TL", "TR", "MID", "BL", "BR"),
         "B": ("B_TOP", "MID", "BOT", "TL", "BL", "B_TR", "BR"),
         "G": ("TOP", "TL", "BL", "BOT", "BR", "G_IN"),
+        "S": ("TOP", "TL", "MID", "BR", "BOT"),
     }
 
     chars = [c for c in text.upper() if c in char_map]
